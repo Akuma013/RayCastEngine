@@ -3,8 +3,9 @@
 
 #include "textures.h"
 
-#include "../../assets/textures/textures_256x256.ppm"    
-#include "../../assets/textures/sky.ppm"
+#include "../../assets/textures/new_textures.ppm"    
+// #include "../../assets/textures/sky.ppm"
+#include "../../assets/textures/sky240.ppm"
 #include "../../assets/textures/title.ppm"
 #include "../../assets/textures/won.ppm"
 #include "../../assets/textures/lost.ppm"

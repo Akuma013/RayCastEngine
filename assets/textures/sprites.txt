@@ -1,4 +1,4 @@
-int sprites[] =
+unsigned char sprites[] =
 {
 255,
 0,

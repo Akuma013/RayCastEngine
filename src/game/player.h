@@ -24,4 +24,7 @@ void player_move();
 void player_rotate(float amount);
 int blockedByEnemy(float x, float y);
 
+
+void player_bob(float delta_time);
+
 #endif

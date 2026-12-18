@@ -11,7 +11,7 @@
 
 #include "../game/game.h"
 #include "../game/player.h"
-#include "../game/map.h"
+#include "../level/map.h"
 #include "../renderer/textures.h"
 
 #include "../renderer/raycaster.h"

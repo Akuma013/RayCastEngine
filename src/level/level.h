@@ -2,7 +2,7 @@
 #define LEVEL_H
 
 #include "../game/game.h"
-#include "../game/map.h"
+#include "map.h"
 
 #define ROWS (map.height - 1) / 2
 #define COLS (map.width - 1) / 2

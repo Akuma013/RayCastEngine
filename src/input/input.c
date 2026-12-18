@@ -1,10 +1,12 @@
 #include <GL/freeglut.h>
 #include <math.h>
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_gamecontroller.h>
 
 #include "input.h"
 #include "../game/game.h"
 #include "../game/player.h"
-#include "../game/map.h"
+#include "../level/map.h"
 #include "../audio/audio.h"
 
 #include "../renderer/renderer.h"
@@ -15,11 +17,95 @@
 float delta_x;
 float delta_y;
 float pitch_offs;
-float pitch_sens = 1;
-float sensitivity = 0.03f;
-int centerX = 1920 / 2;
-int centerY = 1080 / 2;
+float pitch_sens = 0.1f;
+float sensitivity = 0.02f;
+int centerX = 1920 >> 1;
+int centerY = 1080 >> 1;
  
+
+static SDL_GameController *controller = NULL;
+float padLeftX = 0.0f;
+float padLeftY = 0.0f;
+static float padRightX = 0.0f;
+static float padRightY = 0.0f;
+
+static int padShoot = 0;
+static int padShootPrevious = 0;
+static float deadzone = 0.15f;
+
+static int padInteract = 0;
+static int padInteractPrev = 0;
+
+int padRun = 0;
+
+
+void init_gamepad() {
+    for (int i = 0; i < SDL_NumJoysticks(); i++) {
+        if (SDL_IsGameController(i)) {
+            controller = SDL_GameControllerOpen(i);
+
+            if (controller) {
+                printf("Gamepad connected: %s\n",
+                       SDL_GameControllerName(controller));
+                break;
+            }
+        }
+    }
+}
+
+void update_gamepad(){
+    if(gameState != 2 || !controller) return;
+
+    SDL_GameControllerUpdate();
+
+    Sint16 lx = SDL_GameControllerGetAxis(
+        controller, SDL_CONTROLLER_AXIS_LEFTX);
+    Sint16 ly = SDL_GameControllerGetAxis(
+        controller, SDL_CONTROLLER_AXIS_LEFTY);
+    Sint16 rx = SDL_GameControllerGetAxis(
+        controller, SDL_CONTROLLER_AXIS_RIGHTX);
+    Sint16 ry = SDL_GameControllerGetAxis(
+        controller, SDL_CONTROLLER_AXIS_RIGHTY);
+
+
+    padLeftX = lx / 32767.0f;
+    padLeftY = ly / 32767.0f;
+    padRightX = rx / 32767.0f;
+    padRightY = ry / 32767.0f;
+
+    if(fabs(padLeftX) < deadzone){padLeftX = 0;}
+    if(fabs(padLeftY) < deadzone){padLeftY = 0;}
+    if(fabs(padRightX) < deadzone){padRightX = 0;}
+    if(fabs(padRightY) < deadzone){padRightY = 0;}
+
+    padShoot = SDL_GameControllerGetButton(
+        controller, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+
+    padInteract = SDL_GameControllerGetButton(
+        controller, SDL_CONTROLLER_BUTTON_A);
+    
+    Sint16 trigger = SDL_GameControllerGetAxis(
+    controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+
+    padRun = trigger > 8000;
+    
+    if(padShoot && !padShootPrevious){
+        alSourcePlay(weaponSoundSource[1]);
+        create_bullet();
+        draw_bullet();
+
+    }
+
+
+    padShootPrevious = padShoot;
+
+    player_rotate( -padRightX * 1.0f);
+    pitch_offs -= padRightY * 7.0f;
+
+    if (pitch_offs > 300) pitch_offs = 300;
+    if (pitch_offs < -300) pitch_offs = -300;
+
+}
 
 
 void SpecialDown(int key, int x, int y){
@@ -84,7 +170,7 @@ void mouse(int button, int state, int x, int y){
             //click over buttons
             // printf("x:%d, y:%d\n", x, y); //for check
             if(x/8 >= 223){
-                if(y/8 < 16 + 8 * 0){currrentTexture++; if(currrentTexture > 15){currrentTexture = 0;} } //next texture
+                if(y/8 < 16 + 8 * 0){currrentTexture++; if(currrentTexture > 34){currrentTexture = 0;} } //next texture
                 else if(y/8 >= 16 + 8 * 0 && y/8 < 24 + 8 * 0 ) { if(buttonState > 0) {buttonState = 0;} else {buttonState = 1; } printf("Save\n");}
                 else if(y/8 >= 16 + 8 * 1 && y/8 < 24 + 8 * 1 ) { if(buttonState > 0) {buttonState = 0;} else {buttonState = 2; } printf("Load\n");}
                 else if(y/8 >= 16 + 8 * 2 && y/8 < 24 + 8 * 2 ) { if(buttonState > 0) {buttonState = 0;} else {buttonState = 3; } printf("Player Rotate\n");}
@@ -120,7 +206,7 @@ void mouse(int button, int state, int x, int y){
         //right button down
         if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN){
             //previous texture
-            if(x/8 >= 104 && y/8 < 16){currrentTexture--; if(currrentTexture < 0){currrentTexture = 15;} }
+            if(x/8 >= 104 && y/8 < 16){currrentTexture--; if(currrentTexture < 0){currrentTexture = 34;} }
 
 
             //convert mouse to grid

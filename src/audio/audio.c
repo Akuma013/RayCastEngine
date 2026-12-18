@@ -1,8 +1,9 @@
 #include "audio.h"
 #include "../game/player.h"
 #include "../game/game.h"
-#include "../game/map.h"
+#include "../level/map.h"
 #include "../game/game.h"
+#include "../input/input.h"
 
 #include <math.h>
 #include <string.h>
@@ -147,7 +148,10 @@ void updateEnemySound(int x)
 
 void updateFootsteps(float delta_time)
 {
-    int walking = (Keys.w || Keys.s || Keys.a || Keys.d);
+    int keyboardWalking = (Keys.w || Keys.s || Keys.a || Keys.d);
+    int gamepadWalking =(fabsf(padLeftX) > 0.15f ||fabsf(padLeftY) > 0.15f);
+
+    int walking = keyboardWalking || gamepadWalking;
     if (!walking) {
         footstepTimer = 0.0f;
         return;

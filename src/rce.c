@@ -1,5 +1,8 @@
 #include <GL/gl.h>
 #include <GL/freeglut.h>
+#define SDL_MAIN_HANDLED
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_gamecontroller.h>
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -12,6 +15,8 @@
 #include "audio/audio.h"
 #include "game/game.h"
 #include "game/player.h"
+
+#include "input/input.h"
 
 #include "renderer/raycaster.h"
 #include "renderer/textures.h"
@@ -33,6 +38,12 @@ int main(int argc, char* argv[]){
      
      init();
      audioInit();
+     SDL_SetMainReady();
+     if (SDL_Init(SDL_INIT_GAMECONTROLLER) < 0) {
+          printf("SDL initialization failed: %s\n", SDL_GetError());
+      } else {
+          init_gamepad();
+      }
      glutCloseFunc(game_shutdown);
      glutMouseFunc(mouse);
      glutMotionFunc(MouseMove);
@@ -44,6 +55,9 @@ int main(int argc, char* argv[]){
      glutKeyboardFunc(ButtonDown);
      glutKeyboardUpFunc(ButtonUp);
      glutMainLoop();
+
+
+     return 0;
 }
 
 

@@ -14,7 +14,7 @@
 
 #include "../game/game.h"
 #include "../game/player.h"
-#include "../game/map.h"
+#include "../level/map.h"
 #include "../input/input.h"
 
 //public
@@ -28,12 +28,13 @@ int rayX[NUM_RAYS], rayY[NUM_RAYS];
 static float colFx[NUM_RAYS], colFy[NUM_RAYS];
 static float colInvCos[NUM_RAYS];
 static int   wallTop[NUM_RAYS], wallBot[NUM_RAYS];
-static float rowDist[RENDER_HEIGHT];             // perpendicular floor distance (texture units)
+float rowDist[RENDER_HEIGHT];             // perpendicular floor distance (texture units)
 // static int   rowShade[RENDER_HEIGHT];            // 0..256
-static float rowWorld[RENDER_HEIGHT];
+float rowWorld[RENDER_HEIGHT];
 // static int   tablesReady = 0;
 
 int horizon;
+float camZ;
 
 //CALC DISTANCE OF RAY's PROJECTION (fixes fish eye)
 float distance(float ax, float ay, float bx, float by, float ang){
@@ -46,13 +47,14 @@ static void initRowTables(void){
     for (int y = 0; y < RENDER_HEIGHT; y++){
         float dy = fabsf((y + 0.5f) - horizon);                  // distance below the horizon, never 0
         if (dy < 0.5f) dy = 0.5f;
-        rowDist[y] = (TEX * (float)RENDER_HEIGHT * 0.5f) / dy;   // = wall projection, so floor meets wall base
+
+        const float hFloor = 32.0f + camZ;
+        const float hCeil = mapS - hFloor;
+
+        float h = y >= horizon ? hFloor : hCeil;
+        rowDist[y] = (h * TEX * (float)RENDER_HEIGHT) / (dy * mapS);   // = wall projection, so floor meets wall base
         float world = rowDist[y] * mapS / TEX;
         rowWorld[y] = world;
-        // float s = 1.0f - world / (3.5f * 64.0f);
-        // if (s < 0.35f) s = 0.35f;
-        // rowShade[y] = (int)(s * 256.0f);
-        // rowShade[y] = shadeAt(world);
     }
     // tablesReady = 1;
 }
@@ -212,7 +214,8 @@ void drawRays2D(){
         if (hit.dist < 1.0f) hit.dist = 1.0f;  
         depth[r] = hit.dist; // save line's depth 
 
-        int lineHFull = (int)(mapS* (float)RENDER_HEIGHT/hit.dist);
+        float k = (float)RENDER_HEIGHT / hit.dist;
+        int lineHFull = (int)(mapS* k);
         if (lineHFull < 1){                              // no wall hit: nothing to draw
             wallTop[r] = wallBot[r] = horizon;
             ra = FixAng(ra - ray_step);
@@ -223,7 +226,8 @@ void drawRays2D(){
         // float ty_off = 0;         
         // if(lineHv > RENDER_HEIGHT) {ty_off = (lineHv - RENDER_HEIGHT) / 2; lineHv = RENDER_HEIGHT;} //cap at 1080 (line Height)
         //line offset
-        int top_full = horizon - (lineHFull >> 1); 
+        // int top_full = horizon - (lineHFull >> 1); 
+        int top_full = horizon - (int)((32.0f - camZ) * k);
         int bot_full = top_full + lineHFull;
 
         int top = top_full < 0 ? 0 : top_full;
@@ -248,6 +252,7 @@ void drawRays2D(){
         // float distt = hit.dist; if (distt > 7 * 64){distt = 7 * 64;}
         // int shade = (int)((1.0f - distt / (10.0f * 64)) * 256.0f);
         int shade = shadeAt(old_dist);
+        
         const unsigned char *tex = &All_Textures[hit.tex * TEX * TEX * 3];
         
 

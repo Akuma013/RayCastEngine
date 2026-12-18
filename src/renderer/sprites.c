@@ -12,7 +12,7 @@
 
 #include "../game/game.h"
 #include "../game/player.h"
-#include "../game/map.h"
+#include "../level/map.h"
 #include "textures.h"
 #include "raycaster.h"
 
@@ -158,7 +158,7 @@ void drawSprite(){
         const float focalLength = 0.9f * RENDER_WIDTH;  //was 1728.0f //previous magic number 108.0
 
         float screenX = (cameraX * focalLength /camera_depth[s]) + (RENDER_WIDTH >> 1); //convert to screen x, y  
-        float screenY = (heightZ * focalLength /camera_depth[s]) + horizon; 
+        float screenY = ((heightZ + camZ) * focalLength /camera_depth[s]) + (horizon);  // heightZ - camZ !!!!!!!
 
         
         

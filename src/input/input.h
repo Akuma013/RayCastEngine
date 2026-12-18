@@ -10,6 +10,13 @@ extern float sensitivity;
 extern int centerX;
 extern int centerY;
 
+extern float padLeftX;
+extern float padLeftY;
+extern int padRun;
+
+void init_gamepad();
+void update_gamepad();
+
 void SpecialDown(int key, int x, int y);
 void SpecialUp(int key, int x, int y);
 

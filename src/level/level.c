@@ -61,12 +61,13 @@ void initialize(Cell cells[ROWS][COLS], Position stack[ROWS*COLS], int maze[MAZE
         }
     }
 
-    // Initially everything in the final maze is a wall
+    // Fill with wall texture
+    int rand_wall = rand() % 3;
     for (int r = 0; r < MAZE_HEIGHT; r++)
     {
         for (int c = 0; c < MAZE_WIDTH; c++)
         {
-            maze[r][c] = 1;
+            maze[r][c] = wall_vec[rand_wall] + (rand() % 2);
         }
     }
 
@@ -200,12 +201,25 @@ void generate_maze(void)
     {
         int wall_index = rand() % (map.width * map.height - 2 * map.width) + map.width;
         if(wall_index % map.width != 0 && (wall_index + 1) % map.width != 0 &&
-        maze[wall_index / map.width][wall_index % map.width] == 1){
+        maze[wall_index / map.width][wall_index % map.width] > 0){
         
             maze[wall_index / map.width][wall_index % map.width] = 0;    
             remove_wall_count--;
         }
         
+    }
+
+    //create perimeter
+    int rand_floor = rand() % 7;
+    int rand_ceil = rand() % 4;
+    int x, y;
+    for(y = 0; y < map.height; y++){
+        for(x = 0; x < map.width; x++){
+            // if(x == 0 || x == mapX - 1 || y == 0 || y == mapY - 1){mapW[y*mapX + x] = 2;}
+            map.floors[y*map.width + x] = floor_vec[rand_floor] + (rand() % 2);
+            // map.ceilings[y*map.width + x] = ceil_vec[rand_ceil] + (rand() % 2);
+            map.ceilings[y*map.width + x] = 0;
+        }
     }
     
     

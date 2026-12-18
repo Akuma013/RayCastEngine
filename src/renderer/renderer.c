@@ -19,7 +19,7 @@
 
 #include "../game/game.h"
 #include "../game/player.h"
-#include "../game/map.h"
+#include "../level/map.h"
 
 #include "../audio/audio.h"
 #include "../editor/editor.h"
@@ -27,15 +27,24 @@
 #include "raycaster.h"
 
 #include "textures.h"
-#include "../game/map.h"
 #include "../weapon/weapon.h"
+
+#include "../input/input.h"
 
 //VSYNC
 int vsyncEnabled = 1;
-static int move_up = 1;
-static int move_down = 0;
-static int offset = 0;
 
+static void print_fps(){
+    static float fpsTimer = 0;
+    static int frameCount = 0;
+    fpsTimer += frame_time_ms;
+    frameCount++;
+    if (fpsTimer >= 500.0f){
+        printf("FPS: %.1f\n", 1000.0f * frameCount / fpsTimer);
+        fpsTimer = 0;
+        frameCount = 0;
+    }
+}
 
 void applyVsync(int on){
 #ifdef _WIN32
@@ -59,29 +68,12 @@ GLuint screenTex;
 int map_scale = 8;
 
 
-void frame_update(){ // new (to change)
+void frame_animate(float delta_time){ // new (to change)
     if(frame_timer <= 0){
         //enemy animation
         txt_map++;
         txt_map %= 4;
         frame_timer = 100.0f;
-        //player animation
-        // if (move_up){
-        //     camera_H+=1;
-        //     offset+=1;
-        // }
-        // else if(move_down){
-        //     camera_H-=1;
-        //     offset-=1;
-        // }
-        
-        if(offset >= 100){
-            move_up = 0;
-            move_down = 1;
-        }else if(offset<= -100){
-            move_up = 1;
-            move_down = 0;
-        }
     }
 }
 
@@ -168,16 +160,20 @@ void drawBullets2D(){
 //DRAW SKY
 void draw_sky(){
     int x, y;
-    float qw = (float)RENDER_WIDTH / 120.0f;
-    float qh = (float)RENDER_HEIGHT / 80.0f;
+    float qw = (float)RENDER_WIDTH / 240.0f;
+    float qh = (float)RENDER_HEIGHT / 135.0f;
     glBegin(GL_QUADS); 
-    for (y = 0; y < 40; y++) // 40
+    for (y = 0; y < 135; y++) // 40
     {
-        for (x = 0; x < 120; x++) //120
-        {
-            int xo = (int) player.pa * 2 - x; if (xo < 0 ){xo += 120;} xo %= 120; //120
+        int yo = ( (int) pitch_offs >> 2) - y; if (yo < 0 ){yo += 135;} yo %= 135; //120
 
-            int pixel = (y*120 +  xo ) * 3; //120
+        float skyOffs = player.pa * (480.0f / 360.0f);
+        for (x = 0; x < 240; x++) //120
+        {
+            int xo = (((int)(skyOffs - x) % 240) + 240) % 240;
+            
+
+            int pixel = (yo*240 +  xo ) * 3; //120
             int red = sky[pixel + 0];
             int green = sky[pixel + 1];
             int blue = sky[pixel + 2];
@@ -208,8 +204,8 @@ void screen(int v){
     if (v == 3){T = lost;}
     
     //glPointSize(8);
-    float qw = 1920.0 / 120.0;  // quad width  = 16
-    float qh = 1080.0 / 80.0;   // quad height = 13.5 
+    float qw = 1920.0 / 120.0;  // quad width  = 16 //240
+    float qh = 1080.0 / 80.0;   // quad height = 13.5 // 135
     glBegin(GL_QUADS); 
     for (y = 0; y < 80; y++) //80
     {
@@ -291,15 +287,7 @@ void init(){
     // sp[0].r = 255; sp[0].g = 0; sp[0].b = 0;
     // sp[1].r = 255; sp[1].g = 255; sp[1].b = 0;
 
-    //create perimeter
-    int x, y;
-    for(y = 0; y < map.height; y++){
-        for(x = 0; x < map.width; x++){
-            // if(x == 0 || x == mapX - 1 || y == 0 || y == mapY - 1){mapW[y*mapX + x] = 2;}
-            map.floors[y*map.width + x] = 5;
-            map.ceilings[y*map.width + x] = 8;
-        }
-    }
+    
 
     applyVsync(vsyncEnabled);
 
@@ -314,23 +302,20 @@ void init(){
 
 
 void display(){
-
-    //frame upd
-    frame_update();
-
     //fps
     frame2 = glutGet(GLUT_ELAPSED_TIME); frame_time_ms = (frame2 - frame1); frame1 = glutGet(GLUT_ELAPSED_TIME);
-    static float fpsTimer = 0;
-    static int frameCount = 0;
-    fpsTimer += frame_time_ms;
-    frameCount++;
-    if (fpsTimer >= 500.0f){
-        //printf("FPS: %.1f\n", 1000.0f * frameCount / fpsTimer);
-        fpsTimer = 0;
-        frameCount = 0;
-    }
+    print_fps();
+    
+    //game update
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    //music and sf
+    game_update();
+    
+    //frame upd
+    frame_animate(frame_time_ms);
+    update_gamepad();
+    player_bob(frame_time_ms);
+    
+    //music and sfx
     updateMusic();
     updateListener();
     updateFootsteps(frame_time_ms / 1000.0f);
@@ -338,7 +323,8 @@ void display(){
         if(sp[x].type != 3){continue;} //skip if not enemy
         updateEnemySound(x);
     }
-    game_update();
+    
+
     update_timer(frame_time_ms);
 
     glutPostRedisplay();

@@ -4,9 +4,10 @@
 #include "weapon.h"
 #include "../game/game.h"
 #include "../game/player.h"
-#include "../game/map.h"
+#include "../level/map.h"
 #include "../audio/audio.h"
 #include "../renderer/renderer.h"
+#include "../renderer/raycaster.h"
 
 int bullet_count = 0;
 
@@ -16,7 +17,7 @@ Bullet bullet[MAX_BULLETS];
 void draw_bullet(){
     
     int center_x = RENDER_WIDTH >> 1;
-    int center_y = RENDER_HEIGHT >> 1;
+    int center_y = horizon;
 
     int x, y;
     for (int bullet_id = 0; bullet_id < bullet_count; bullet_id++)
@@ -29,12 +30,13 @@ void draw_bullet(){
         float screen_offset = relative_x * SN + relative_y * CS;
 
         float focal_length = RENDER_WIDTH * 0.9f;
-        float height_z =  0.5;
+        float height_z =  0.5f;
 
         float screen_X = center_x + screen_offset * focal_length / depth;
         float screen_Y = center_y + height_z * focal_length / depth;
 
-        int scale = (int)(BULLET_SIZE * focal_length * BULLET_RENDER_FACTOR / depth);
+        int scale = BULLET_SIZE * focal_length / depth;
+        // int scale = (int)(BULLET_SIZE * focal_length * BULLET_RENDER_FACTOR / depth);
         if(scale < 1){scale = 1;} if(scale > RENDER_WIDTH) {scale = RENDER_WIDTH;}
 
         int x_start = screen_X - (scale >> 1);
@@ -42,8 +44,8 @@ void draw_bullet(){
         // float tx_step = (BULLET_SIZE /(float)depth);
         // float ty_step = (BULLET_SIZE / (float)depth);
 
-        int y_start = screen_Y;
-        int y_end = screen_Y - scale;
+        int y_start = screen_Y + (scale >> 1);
+        int y_end = screen_Y - (scale >> 1);
         
         if (x_start < 0) x_start = 0;
         if (x_end > RENDER_WIDTH) x_end = RENDER_WIDTH;
@@ -77,8 +79,8 @@ int create_bullet(){
 
         bullet[bullet_count].is_active = 1;
 
-        bullet[bullet_count].bx = player.px;
-        bullet[bullet_count].by = player.py;
+        bullet[bullet_count].bx = player.px + cos(degToRad(player.pa)) * 15;
+        bullet[bullet_count].by = player.py - sin(degToRad(player.pa)) * 15;
         bullet[bullet_count].ba = FixAng(player.pa);
         bullet[bullet_count].speed = 3;
             

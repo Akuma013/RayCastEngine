@@ -3,6 +3,7 @@
 
 #define TEX      256
 #define TEX_MASK 255
+#define TEX_SHIFT 8
 
 
 extern int txt_map;

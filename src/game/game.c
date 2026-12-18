@@ -2,7 +2,7 @@
 
 #include "game.h"
 #include "player.h"
-#include "map.h"
+#include "../level/map.h"
 
 #include "../audio/audio.h"
 #include "../editor/editor.h"
@@ -62,7 +62,7 @@ void restore(){
     player.pdy=-sin(degToRad(player.pa)); 
     map.walls[map.height * map.width - 2 * map.width + 1] = 0;
     map.walls[2 * map.width - 2] = 0;
-    map.floors[2 * map.width - 2] = 15;
+    map.floors[2 * map.width - 2] = 8;
 }
 
 void game_update(){
@@ -100,7 +100,7 @@ void game_update(){
             render();
 
 
-            if (map.floors[((int)player.px >> 6 ) + ((int) player.py >> 6) * map.width] == 15){
+            if (map.floors[((int)player.px >> 6 ) + ((int) player.py >> 6) * map.width] == 8){
                 alSourcePlay(winSource);
                 fade = 0; timer = 0; gameState = 3;
             }

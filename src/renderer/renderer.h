@@ -2,8 +2,8 @@
 #define RENDERER_H
 #include <GL/freeglut.h>
 
-#define RENDER_WIDTH 1920
-#define RENDER_HEIGHT 1080
+#define RENDER_WIDTH 960
+#define RENDER_HEIGHT 540
 void drawMap2D();
 void drawMapRays2D();
 void drawPlayer2D();
@@ -14,6 +14,8 @@ void init();
 void display();
 void resize(int w, int h);
 void applyVsync(int on);
+
+void frame_animate(float delta_time);
 
 void render();
 void setPixel(int x, int y, int r, int g, int b);

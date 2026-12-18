@@ -3,7 +3,7 @@ SRC = \
     src/rce.c \
     src/game/game.c \
     src/game/player.c \
-	src/game/map.c \
+	src/level/map.c \
     src/audio/audio.c \
 	src/renderer/raycaster.c \
 	src/renderer/textures.c \
@@ -24,16 +24,19 @@ all: linux
 
 linux:
 	gcc $(CFLAGS) $(SRC) -o rce_game \
-		-lGL -lGLU -lglut -lopenal -lm 
+		-lGL -lGLU -lglut -lopenal -lSDL2  -lm 
 
 # Build Windows version + collect required DLLs
 windows:
 	$(MINGW)-gcc $(CFLAGS) $(SRC) -o rce_game.exe \
-		-lopengl32 -lglu32 -lglut -lOpenAL32
+		-mconsole \
+		-lopengl32 -lglu32 -lglut -lOpenAL32 -lSDL2 -lm
 
 # 	@mkdir -p dist
+
 	@cp $(MINGW_ROOT)/bin/OpenAL32.dll .
 	@cp $(MINGW_ROOT)/bin/libglut.dll .
+	@cp $(MINGW_ROOT)/bin/SDL2.dll .
 	@cp $(MINGW_ROOT)/bin/libgcc_s_seh-1.dll .
 	@cp $(MINGW_ROOT)/bin/libwinpthread-1.dll .
 	@cp $(MINGW_ROOT)/bin/libstdc++-6.dll .

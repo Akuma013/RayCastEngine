@@ -2,7 +2,7 @@
 #define WEAPON_H
 
 #define MAX_BULLETS 30
-#define BULLET_SIZE 3
+#define BULLET_SIZE 1
 #define BULLET_RENDER_FACTOR 0.1f
 
 typedef struct
