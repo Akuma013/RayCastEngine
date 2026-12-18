@@ -36,6 +36,7 @@ void spawn_enemies(){
         {
             int s = numSprite;
             sp[s].type = 3; sp[s].state = 1; sp[s].map = 2; sp[s].x = pos_x; sp[s].y = pos_y; sp[s].z = 20; // enemy
+            sp[s].hp = ENEMY_MAX_HP; sp[s].atk_timer = 0.0f;
             sp[s].r = 255; sp[s].g = 0; sp[s].b = 0;
             numSprite++;
             enemyCount++;

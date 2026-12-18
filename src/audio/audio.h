@@ -30,6 +30,10 @@ extern ALuint footstepSource;
 extern ALuint diedBuffer;
 extern ALuint diedSource;
 
+// player hurt sound (enemy lands a hit on you)
+extern ALuint hurtBuffer;
+extern ALuint hurtSource;
+
 
 // win sound
 extern ALuint winBuffer;
@@ -52,6 +56,7 @@ extern float footstepTimer;
 
 int enemyCanSeePlayer(int x);
 void enemyDeadSound(int x);
+void playerHurtSound(void);
 void updateEnemySound(int x);
 void updateFootsteps(float delta_time);
 void updateListener();

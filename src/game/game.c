@@ -36,6 +36,7 @@ int dragItem = 0; // indicates whether we are dragging an item or not
 int currentLevel = 1; // level that we can save in file
 
 float frame_timer = 100.0f;
+float hurt_flash = 0.0f;
 
 float frame1, frame2, frame_time_ms;
 int gameState;
@@ -55,6 +56,8 @@ void game_shutdown(void){
 
 
 void restore(){
+    player.hp = PLAYER_MAX_HP;
+    hurt_flash = 0.0f;
     player.px=96; 
     player.py=(map.height - 1) * mapS - mapS/2; 
     player.pa=90;
@@ -96,6 +99,7 @@ void game_update(){
             glutSetCursor(GLUT_CURSOR_NONE);
             player_move();
             sprite_update();
+            weapon_update(frame_time_ms);
             // bullet_update(); ///!!!!!!!!!!!!!!!!
             render();
 

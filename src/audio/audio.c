@@ -28,6 +28,8 @@ ALuint footstepSource;
 //player die sound
 ALuint diedBuffer;
 ALuint diedSource;
+ALuint hurtBuffer;
+ALuint hurtSource;
 
 // win sound
 ALuint winBuffer;
@@ -114,6 +116,16 @@ void enemyDeadSound(int x){
     alSourceRewind(enemyDeathSource[x]);
     alSourcePlay(enemyDeathSource[x]);
 
+}
+
+/* Plays when an enemy lands a hit on the player. It deliberately uses the
+ * same clip as the bullet-hits-enemy sound for now; to change it, point
+ * hurtBuffer at a different file in audioInit(). Non-positional, because
+ * it happens to the listener rather than somewhere in the map. */
+void playerHurtSound(void){
+    alSourcef(hurtSource, AL_PITCH, randomFloat(0.92f, 1.08f));
+    alSourceRewind(hurtSource);
+    alSourcePlay(hurtSource);
 }
 
 void updateEnemySound(int x)
@@ -596,6 +608,20 @@ void audioInit()
         alSourcei(diedSource, AL_SOURCE_RELATIVE, AL_TRUE);
         alSourcef(diedSource, AL_GAIN, 1.0f);
 
+    }
+
+    //load player hurt audio - same clip as the enemy hit for now,
+    //swap this filename when you have a dedicated one
+    if (!loadWav("assets/audio/swipe1.wav", &hurtBuffer)){
+        printf("Failed to load hurt sound!\n");
+    }
+    else{
+        printf("hurt sound loaded!\n");
+        alGenSources(1, &hurtSource);
+        alSourcei(hurtSource, AL_BUFFER, hurtBuffer);
+        alSourcei(hurtSource, AL_SOURCE_RELATIVE, AL_TRUE);
+        alSourcei(hurtSource, AL_LOOPING, AL_FALSE);
+        alSourcef(hurtSource, AL_GAIN, 1.0f);
     }
 
     //load win audio

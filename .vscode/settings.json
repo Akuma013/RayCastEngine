@@ -1,0 +1,15 @@
+{
+    "terminal.integrated.profiles.windows": {
+        "MSYS2 MINGW64": {
+            "path": "C:\\msys64\\usr\\bin\\bash.exe",
+            "args": ["--login", "-i"],
+            "env": {
+                "MSYSTEM": "MINGW64",
+                "CHERE_INVOKING": "1"
+            },
+            "icon": "terminal-bash"
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "MSYS2 MINGW64",
+    "C_Cpp.default.configurationProvider": "ms-vscode.cpptools"
+}

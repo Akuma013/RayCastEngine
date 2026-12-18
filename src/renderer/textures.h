@@ -5,7 +5,7 @@
 #define TEX_MASK 255
 #define TEX_SHIFT 8
 
-
+extern unsigned char weapon[];
 extern int txt_map;
 extern unsigned char All_Textures[];
 extern unsigned char goofillet[];

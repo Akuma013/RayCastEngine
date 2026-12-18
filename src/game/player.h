@@ -4,6 +4,7 @@
 extern float dt;
 
 #define ENEMY_BODY 45
+#define PLAYER_MAX_HP 100
 
 
 extern float CS, SN;

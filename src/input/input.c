@@ -92,7 +92,7 @@ void update_gamepad(){
     if(padShoot && !padShootPrevious){
         alSourcePlay(weaponSoundSource[1]);
         create_bullet();
-        draw_bullet();
+        weapon_fire();
 
     }
 
@@ -186,6 +186,7 @@ void mouse(int button, int state, int x, int y){
                 if(buttonState == 4){
                     int s = numSprite;
                     sp[s].type = 3; sp[s].state = 1; sp[s].map = 2; sp[s].x = numSprite*32; sp[s].y = 1*32; sp[s].z = 20; //add enemy
+                    sp[s].hp = ENEMY_MAX_HP; sp[s].atk_timer = 0.0f;
                     sp[s].r = 255; sp[s].g = 0; sp[s].b = 0;
                     numSprite++;
                     enemyCount++;
@@ -230,7 +231,7 @@ void mouse(int button, int state, int x, int y){
         if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN){
             alSourcePlay(weaponSoundSource[1]);
             create_bullet();
-            draw_bullet();
+            weapon_fire();
             
             
         }

@@ -157,6 +157,33 @@ void drawBullets2D(){
     
 }
 
+/* Tints the finished frame towards red for HURT_FLASH_MS after a hit.
+ * Red is pushed up and green/blue pulled down, so it reads as a flash
+ * rather than just a brighter picture. Runs last, over the weapon too,
+ * and costs nothing on frames where hurt_flash is 0.
+ * The decay lives here because render() calls this exactly once a frame. */
+void draw_damage_flash(){
+    if(hurt_flash <= 0.0f){ return; }
+
+    float t = hurt_flash / HURT_FLASH_MS;
+    if(t > 1.0f){ t = 1.0f; }
+
+    int a = (int)(t * HURT_FLASH_MAX);
+    if(a > 0){
+        unsigned char *px = frameBuffer;
+        unsigned char *end = frameBuffer + RENDER_WIDTH * RENDER_HEIGHT * 3;
+
+        for(; px < end; px += 3){
+            px[0] = (unsigned char)(px[0] + (((255 - px[0]) * a) >> 8));
+            px[1] = (unsigned char)(px[1] - ((px[1] * a) >> 8));
+            px[2] = (unsigned char)(px[2] - ((px[2] * a) >> 8));
+        }
+    }
+
+    hurt_flash -= frame_time_ms;
+    if(hurt_flash < 0.0f){ hurt_flash = 0.0f; }
+}
+
 //DRAW SKY
 void draw_sky(){
     int x, y;
@@ -347,6 +374,8 @@ void render(){
     drawRays2D();
     draw_bullet();
     drawSprite();
+    draw_weapon();   // HUD gun, always last so nothing paints over it
+    draw_damage_flash();   // red tint sits over everything, gun included
     
     glBindTexture(GL_TEXTURE_2D, screenTex);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RENDER_WIDTH, RENDER_HEIGHT, GL_RGB, GL_UNSIGNED_BYTE, frameBuffer);

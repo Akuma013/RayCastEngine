@@ -116,6 +116,12 @@ void load_data(){
         fscanf(fp, "%i", &sp[x].r); c = getc(fp);
         fscanf(fp, "%i", &sp[x].g); c = getc(fp);
         fscanf(fp, "%i", &sp[x].b); c = getc(fp);
+
+        /* hp is not stored in the level file, so derive it from the type.
+         * Without this, loaded enemies would start at hp 0 and die on the
+         * first bullet. */
+        sp[x].hp = (sp[x].type == 3) ? ENEMY_MAX_HP : 0;
+        sp[x].atk_timer = 0.0f;
     }
 
     //walls, floors, ceiling

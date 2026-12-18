@@ -9,6 +9,7 @@ void drawMapRays2D();
 void drawPlayer2D();
 void drawBullets2D();
 void draw_sky();
+void draw_damage_flash();
 void screen(int v);
 void init();
 void display();

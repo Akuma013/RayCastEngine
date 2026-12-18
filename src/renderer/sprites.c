@@ -64,25 +64,32 @@ void sprite_update(){
         
         if(sp[x].type != 3 || sp[x].state != 1){continue;} //skip if not enemy
 
-        
+        float ex = player.px - sp[x].x, ey = player.py - sp[x].y;
+        float dist2 = ex*ex + ey*ey;
+
+        /* Each enemy carries its own cooldown, so a crowd does not delete
+         * the player in a single frame. It ticks down all the time, which
+         * means an enemy that has been chasing you is ready to swing the
+         * moment it closes in. */
+        if (sp[x].atk_timer > 0.0f){ sp[x].atk_timer -= frame_time_ms; }
+
         // enemy hurts the player
-        if (player.px < sp[x].x +38 && player.px > sp[x].x - 38 && player.py < sp[x].y +38 && player.py > sp[x].y - 38){
+        if (dist2 <= ENEMY_REACH*ENEMY_REACH && sp[x].atk_timer <= 0.0f){
 
-            
-            // alSourcePlay(pickupSource);
-            // player.hp -= 10;
-            // printf("%d\n", player.hp);
-            // printf("HHHHIIIITTTT\n");
+            player.hp -= ENEMY_DAMAGE;
+            sp[x].atk_timer = ENEMY_ATTACK_CD;
+            hurt_flash = HURT_FLASH_MS;
+            playerHurtSound();
+            printf("player hp: %d\n", player.hp);
 
-            // if(player.hp <= 0){
-            //     gameState = 4;
-            // }
-        
-            // alSourcePlay(diedSource);
-            // gameState = 4;
-            
-        }  
-        //bullet kills enemy
+            if(player.hp <= 0){
+                player.hp = 0;
+                alSourcePlay(diedSource);
+                gameState = 4;
+                return;   //on the lose screen now, stop updating this frame
+            }
+        }
+        //bullet hurts enemy, and kills it once its hp runs out
         for (int blt = 0; blt < bullet_count; blt++)
         {
             if(bullet[blt].is_active){
@@ -91,8 +98,7 @@ void sprite_update(){
         }
         if(sp[x].state == 0){continue;}
 
-        float ex = player.px - sp[x].x, ey = player.py - sp[x].y;
-        if (ex*ex + ey*ey > ENEMY_BODY*ENEMY_BODY){
+        if (dist2 > ENEMY_BODY*ENEMY_BODY){
             //add variation to enemy position and speed
             // float ran  = (float) rand() / (float) (RAND_MAX / 0.1);
             float ran = ENEMY_SPEED * (0.8f + 0.4f * ((float)rand() / RAND_MAX));

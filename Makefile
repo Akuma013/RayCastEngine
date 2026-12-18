@@ -17,16 +17,38 @@ SRC = \
 MINGW = x86_64-w64-mingw32
 MINGW_ROOT = /usr/$(MINGW)/sys-root/mingw
 
-.PHONY: all linux windows clean
+# Native Windows build (MSYS2 MINGW64). Library names differ from the
+# Fedora cross-build: freeglut/openal here, glut/OpenAL32 there.
+MSYS_ROOT = /mingw64
 
-# Default: build Linux version
+.PHONY: all linux windows windows-native clean
+
+# SYSTEMROOT is set on Windows (cmd, PowerShell and MSYS2 alike) and
+# unset on Linux, so a bare "make" does the right thing on either box.
+ifdef SYSTEMROOT
+all: windows-native
+else
 all: linux
+endif
 
 linux:
 	gcc $(CFLAGS) $(SRC) -o rce_game \
 		-lGL -lGLU -lglut -lopenal -lSDL2  -lm 
 
-# Build Windows version + collect required DLLs
+# Build the .exe on Windows itself, from the MSYS2 MINGW64 shell
+windows-native:
+	gcc $(CFLAGS) $(SRC) -o rce_game.exe \
+		-mconsole \
+		-lfreeglut -lopengl32 -lglu32 -lopenal -lSDL2 -lm
+
+	@cp -f $(MSYS_ROOT)/bin/libfreeglut.dll .
+	@cp -f $(MSYS_ROOT)/bin/libopenal-1.dll .
+	@cp -f $(MSYS_ROOT)/bin/SDL2.dll .
+	@cp -f $(MSYS_ROOT)/bin/libgcc_s_seh-1.dll .
+	@cp -f $(MSYS_ROOT)/bin/libwinpthread-1.dll .
+	@cp -f $(MSYS_ROOT)/bin/libstdc++-6.dll .
+
+# Cross-build Windows version from Linux + collect required DLLs
 windows:
 	$(MINGW)-gcc $(CFLAGS) $(SRC) -o rce_game.exe \
 		-mconsole \

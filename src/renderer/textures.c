@@ -12,6 +12,7 @@
 #include "../../assets/textures/sprites.txt"
 #include "../../assets/textures/All_Buttons.ppm"
 #include "../../assets/textures/Goofillet.ppm"
+#include "../../assets/textures/weapon.ppm"
 
 
 
@@ -20,6 +21,7 @@
 // GLuint wallTextureID[21];
 int txt_map = 0;
 
+unsigned char weapon[];
 unsigned char All_Textures[];
 unsigned char goofillet[];
 int sky[];
