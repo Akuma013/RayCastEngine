@@ -32,7 +32,7 @@ void spawn_enemies(){
         float pos_x = (float)(enm_x + 0.5f) * mapS;
         float pos_y = (float)(enm_y + 0.5f) * mapS;
 
-        if (map.walls[enm_y * map.width + enm_x] == 0 && !((fabs(player.px - pos_x) <= 3*mapS) && (fabs(player.py - pos_y) <= 3*mapS)))
+        if (map.walls[enm_y * map.width + enm_x] == 0 && !((fabs(player[0].px - pos_x) <= 3*mapS) && (fabs(player[0].py - pos_y) <= 3*mapS)))
         {
             int s = numSprite;
             sp[s].type = 3; sp[s].state = 1; sp[s].map = 2; sp[s].x = pos_x; sp[s].y = pos_y; sp[s].z = 20; // enemy

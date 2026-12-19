@@ -13,10 +13,10 @@
 #include "../editor/editor.h"
 #include "../level/level.h"
 #include "../weapon/weapon.h"
+#include "../menu/menu.h"
 
 float delta_x;
 float delta_y;
-float pitch_offs;
 float pitch_sens = 0.1f;
 float sensitivity = 0.02f;
 int centerX = 1920 >> 1;
@@ -36,7 +36,15 @@ static float deadzone = 0.15f;
 static int padInteract = 0;
 static int padInteractPrev = 0;
 
+//menu buttons
+static int padPrevSkin = 0, padPrevSkinPrevious = 0;
+static int padNextSkin = 0, padNextSkinPrevious = 0;
+static int padStart = 0, padStartPrevious = 0;
+
 int padRun = 0;
+
+int keyboardPlayer = 0;
+int gamepadPlayer = 0;
 
 
 void init_gamepad() {
@@ -53,10 +61,62 @@ void init_gamepad() {
     }
 }
 
+const char *gamepad_name(void){
+    if(!controller) {return NULL;}
+
+    const char *name = SDL_GameControllerName(controller);
+    return name ? name : "gamepad";
+}
+
+//look, clamped like the mouse look
+static void player_pitch(Player *p, float amount){
+    p->pitch += amount;
+    if(p->pitch > 300) {p->pitch = 300;}
+    if(p->pitch < -300) {p->pitch = -300;}
+}
+
 void update_gamepad(){
-    if(gameState != 2 || !controller) return;
+    if(!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) return;
 
     SDL_GameControllerUpdate();
+
+    //unplugged
+    if(controller && !SDL_GameControllerGetAttached(controller)){
+        printf("Gamepad disconnected\n");
+        SDL_GameControllerClose(controller);
+        controller = NULL;
+    }
+    //plugged in after the game was started: the menu picks it up
+    if(!controller && gameState == STATE_MENU){init_gamepad();}
+
+    if(!controller || (gameState != STATE_PLAY && gameState != STATE_MENU) ||
+       (gameState == STATE_PLAY && gamepadPlayer == NO_PLAYER)){
+        //nobody is holding the sticks
+        padLeftX = 0; padLeftY = 0; padRightX = 0; padRightY = 0;
+        padRun = 0;
+        return;
+    }
+
+    //in the menu the gamepad picks its own player's skin and starts the game
+    if(gameState == STATE_MENU){
+        padPrevSkin = SDL_GameControllerGetButton(
+            controller, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+        padNextSkin = SDL_GameControllerGetButton(
+            controller, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+        padStart = SDL_GameControllerGetButton(
+            controller, SDL_CONTROLLER_BUTTON_START);
+
+        if(padPrevSkin && !padPrevSkinPrevious){menu_skin(gamepadPlayer, -1);}
+        if(padNextSkin && !padNextSkinPrevious){menu_skin(gamepadPlayer, 1);}
+        if(padStart && !padStartPrevious){menu_play();}
+
+        padPrevSkinPrevious = padPrevSkin;
+        padNextSkinPrevious = padNextSkin;
+        padStartPrevious = padStart;
+        return;
+    }
+
+    Player *p = &player[gamepadPlayer];
 
     Sint16 lx = SDL_GameControllerGetAxis(
         controller, SDL_CONTROLLER_AXIS_LEFTX);
@@ -91,25 +151,34 @@ void update_gamepad(){
     
     if(padShoot && !padShootPrevious){
         alSourcePlay(weaponSoundSource[1]);
-        create_bullet();
-        weapon_fire();
+        create_bullet(p);
+        weapon_fire(p);
 
+    }
+
+    //open doors, same as E on the keyboard
+    if(padInteract && !padInteractPrev){
+        player_interact(p);
     }
 
 
     padShootPrevious = padShoot;
+    padInteractPrev = padInteract;
 
-    player_rotate( -padRightX * 1.0f);
-    pitch_offs -= padRightY * 7.0f;
-
-    if (pitch_offs > 300) pitch_offs = 300;
-    if (pitch_offs < -300) pitch_offs = -300;
+    player_rotate(p, -padRightX * 1.0f);
+    player_pitch(p, -padRightY * 7.0f);
 
 }
 
 
 void SpecialDown(int key, int x, int y){
     if (key == GLUT_KEY_SHIFT_L || key == GLUT_KEY_SHIFT_R) Keys.shift = 1;
+
+    //in the menu the arrows pick the keyboard player's skin
+    if (gameState == STATE_MENU){
+        if (key == GLUT_KEY_LEFT) {menu_skin(keyboardPlayer, -1);}
+        if (key == GLUT_KEY_RIGHT) {menu_skin(keyboardPlayer, 1);}
+    }
 }
 
 void SpecialUp(int key, int x, int y){
@@ -123,26 +192,18 @@ void ButtonDown(unsigned char key, int x, int y){
     if (key == 'd' || key == 'D'){Keys.d = 1;}
     if (key == 'w' || key == 'W'){Keys.w = 1;}
     if (key == 's' || key == 'S'){Keys.s = 1;}
-    if ((key == 'e' || key == 'E') && sp[0].state == 0){ //open doors
-        int xo = 0; if (player.pdx < 0) {xo = -25;} else {xo = 25;}
-        int yo = 0; if (player.pdy < 0) {yo = -25;} else {yo = 25;}
-        int ipx = player.px/64; int ipx_add_xo = (player.px + xo) / 64;
-        int ipy = player.py/64; int ipy_add_yo = (player.py + yo) / 64; 
-        if (map.walls[ipy_add_yo * map.width + ipx_add_xo] == 4) {
-            map.walls[ipy_add_yo * map.width + ipx_add_xo] = 0;
-
-            // Find the center of the door tile
-            float doorX = (ipx_add_xo * 64.0f + 32.0f) / 64.0f;
-            float doorY = (ipy_add_yo * 64.0f + 32.0f) / 64.0f;
-            updateDoorSound(doorX, doorY);
-        }
-        
+    if ((key == 'e' || key == 'E') && keyboardPlayer != NO_PLAYER){ //open doors
+        player_interact(&player[keyboardPlayer]);
     }
+
+    //esc goes to the menu's start screen. Inside the menu the menu reads the keys itself
+    if(gameState == STATE_MENU){menu_key(key);}
+    else if(key == 27){menu_open();}
 
     //quickly set current texture to empty
     if(key == 'q'){currrentTexture = 0;}
     //spacebar to return 2d edit view
-    if(key == 32){gameState = -1;}
+    if(key == 32){gameState = STATE_EDITOR;}
     
     
     
@@ -159,7 +220,9 @@ void ButtonUp(unsigned char key, int x, int y){
 
 
 void mouse(int button, int state, int x, int y){
-    if(gameState == -1){
+    if(gameState == STATE_MENU){
+        if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN){menu_click(x, y);}
+    }else if(gameState == STATE_EDITOR){
         //Add to array
         if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN)
         {
@@ -182,7 +245,7 @@ void mouse(int button, int state, int x, int y){
             
                 if(buttonState == 1){save();} //save
                 if(buttonState == 2){load_data(); load_maze();} // load
-                if(buttonState == 3){ player.pa += 45; if(player.pa > 359){player.pa -= 360;} player.pdx = cos(degToRad(player.pa)); player.pdy = -sin(degToRad(player.pa)); } //rotate player by 45 degrees
+                if(buttonState == 3){ player[0].pa += 45; if(player[0].pa > 359){player[0].pa -= 360;} player[0].pdx = cos(degToRad(player[0].pa)); player[0].pdy = -sin(degToRad(player[0].pa)); } //rotate player by 45 degrees
                 if(buttonState == 4){
                     int s = numSprite;
                     sp[s].type = 3; sp[s].state = 1; sp[s].map = 2; sp[s].x = numSprite*32; sp[s].y = 1*32; sp[s].z = 20; //add enemy
@@ -194,7 +257,7 @@ void mouse(int button, int state, int x, int y){
                 if(buttonState == 5){currentMap = 0;} // view walls
                 if(buttonState == 6){currentMap = 1;} //view floors
                 if(buttonState == 7){currentMap = 2;} // view ceiling
-                if(buttonState == 8){gameState = 0;} //start the game
+                if(buttonState == 8){gameState = STATE_LOAD;} //start the game
             }
         }
         if(button == GLUT_LEFT_BUTTON && state == GLUT_UP){
@@ -215,7 +278,7 @@ void mouse(int button, int state, int x, int y){
             int my = y*64/6/8;
 
             //select player
-            if(mx + 10 > player.px && mx - 10 < player.px && my + 10 > player.py && my - 10 < player.py){dragItem = 1;}
+            if(mx + 10 > player[0].px && mx - 10 < player[0].px && my + 10 > player[0].py && my - 10 < player[0].py){dragItem = 1;}
 
             //check all sprites if selected
             for (int i = 0; i < numSprite; i++)
@@ -226,12 +289,12 @@ void mouse(int button, int state, int x, int y){
         }
         //right button up
         if (button == GLUT_RIGHT_BUTTON && state == GLUT_UP){dragItem = 0;}
-    }else if(gameState == 2){
+    }else if(gameState == STATE_PLAY && keyboardPlayer != NO_PLAYER){
 
         if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN){
             alSourcePlay(weaponSoundSource[1]);
-            create_bullet();
-            weapon_fire();
+            create_bullet(&player[keyboardPlayer]);
+            weapon_fire(&player[keyboardPlayer]);
             
             
         }
@@ -240,16 +303,16 @@ void mouse(int button, int state, int x, int y){
 }
 
 void MouseLook(int x, int y){
-    if(gameState == 2){
+    if(gameState == STATE_PLAY && keyboardPlayer != NO_PLAYER){
         if (x == centerX && y == centerY) return;
 
         delta_x = centerX - x;
         delta_y = centerY - y;
-        pitch_offs += delta_y * pitch_sens;
-        if(pitch_offs > 300) {pitch_offs = 300;}
-        if(pitch_offs < -300) {pitch_offs = -300;}
-        player_rotate(delta_x * sensitivity);
+        player_pitch(&player[keyboardPlayer], delta_y * pitch_sens);
+        player_rotate(&player[keyboardPlayer], delta_x * sensitivity);
         glutWarpPointer(centerX, centerY);
+    }else if(gameState == STATE_MENU){
+        menu_hover(x, y);
     }
     
     
@@ -257,10 +320,10 @@ void MouseLook(int x, int y){
 }
 
 void MouseMove(int x, int y){
-    if(gameState == -1) { //player
+    if(gameState == STATE_EDITOR) { //player
         if(dragItem == 1){
-            player.px = x * 64/6/8;
-            player.py = y * 64/6/8;
+            player[0].px = x * 64/6/8;
+            player[0].py = y * 64/6/8;
         }
         //move sprites
         else if (dragItem > 1)
@@ -273,15 +336,13 @@ void MouseMove(int x, int y){
         }
         
         glutPostRedisplay();
-    }else if(gameState == 2){
+    }else if(gameState == STATE_PLAY && keyboardPlayer != NO_PLAYER){
         if (x == centerX && y == centerY) return;
 
         delta_x = centerX - x;
         delta_y = centerY - y;
-        pitch_offs += delta_y * pitch_sens;
-        if(pitch_offs > 300) {pitch_offs = 300;}
-        if(pitch_offs < -300) {pitch_offs = -300;}
-        player_rotate(delta_x * sensitivity);
+        player_pitch(&player[keyboardPlayer], delta_y * pitch_sens);
+        player_rotate(&player[keyboardPlayer], delta_x * sensitivity);
         glutWarpPointer(centerX, centerY);
     }
     

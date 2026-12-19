@@ -14,8 +14,11 @@ extern int title[];
 extern int won[];
 extern int lost[];
 extern unsigned char sprites[];
+extern unsigned char players[];
 extern int All_Buttons[];
 extern GLsizei number_of_textures;
 extern GLuint wallTextureID[21];
+
+void clean_player_skins(void);
 
 #endif

@@ -13,6 +13,7 @@ SRC = \
 	src/renderer/renderer.c \
 	src/level/level.c \
 	src/weapon/weapon.c \
+	src/menu/menu.c \
 
 MINGW = x86_64-w64-mingw32
 MINGW_ROOT = /usr/$(MINGW)/sys-root/mingw

@@ -5,6 +5,8 @@
 #include <AL/alc.h>
 #include <stdio.h>
 
+#include "../game/player.h"
+
 #define ENEMY_SOURCE_MAX 32
 #define WEAPON_SOURCE_MAX 4
 #define PICKUP_SOURCE_MAX 4
@@ -22,9 +24,9 @@ extern ALuint pickupSource[PICKUP_SOURCE_MAX];
 //bg music
 extern ALuint bgMusic_1_Buffer;
 extern ALuint bgMusic_1_Source;
-// steps sound
+// steps sound, one source per player so two can walk at the same time
 extern ALuint footstepBuffer;
-extern ALuint footstepSource;
+extern ALuint footstepSource[MAX_PLAYERS];
 
 // die sound
 extern ALuint diedBuffer;
@@ -52,7 +54,7 @@ extern ALuint weaponSoundBuffer[WEAPON_SOURCE_MAX];
 extern ALuint weaponSoundSource[WEAPON_SOURCE_MAX];
 
 
-extern float footstepTimer;
+extern float footstepTimer[MAX_PLAYERS];
 
 int enemyCanSeePlayer(int x);
 void enemyDeadSound(int x);

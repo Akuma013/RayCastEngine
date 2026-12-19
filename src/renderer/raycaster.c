@@ -23,7 +23,7 @@ float ra;
 int lineOff;
 int lineH;
 int depth[NUM_RAYS]; 
-int rayX[NUM_RAYS], rayY[NUM_RAYS];
+int rayX[MAX_PLAYERS][NUM_RAYS], rayY[MAX_PLAYERS][NUM_RAYS];
 //private 
 static float colFx[NUM_RAYS], colFy[NUM_RAYS];
 static float colInvCos[NUM_RAYS];
@@ -34,7 +34,6 @@ float rowWorld[RENDER_HEIGHT];
 // static int   tablesReady = 0;
 
 int horizon;
-float camZ;
 
 //CALC DISTANCE OF RAY's PROJECTION (fixes fish eye)
 float distance(float ax, float ay, float bx, float by, float ang){
@@ -43,7 +42,8 @@ float distance(float ax, float ay, float bx, float by, float ang){
 
 
 
-static void initRowTables(void){
+static void initRowTables(float camZ){
+    const float scale = VIEW_SCALE;
     for (int y = 0; y < RENDER_HEIGHT; y++){
         float dy = fabsf((y + 0.5f) - horizon);                  // distance below the horizon, never 0
         if (dy < 0.5f) dy = 0.5f;
@@ -52,7 +52,7 @@ static void initRowTables(void){
         const float hCeil = mapS - hFloor;
 
         float h = y >= horizon ? hFloor : hCeil;
-        rowDist[y] = (h * TEX * (float)RENDER_HEIGHT) / (dy * mapS);   // = wall projection, so floor meets wall base
+        rowDist[y] = (h * TEX * scale) / (dy * mapS);   // = wall projection, so floor meets wall base
         float world = rowDist[y] * mapS / TEX;
         rowWorld[y] = world;
     }
@@ -60,7 +60,7 @@ static void initRowTables(void){
 }
 
 //RAYS
-RayHit castRay(float ra){
+RayHit castRay(const Player *p, float ra){
     
     int mx, my;
     int mp, dof;
@@ -79,22 +79,22 @@ RayHit castRay(float ra){
         float Tan = tan(degToRad(ra));
         if(cos_ra > 0.001)//LOOKING RIGHT
         {
-            rx = (((int)player.px >> 6) << 6) + 64;
-            ry = (player.px - rx) * Tan + player.py;
+            rx = (((int)p->px >> 6) << 6) + 64;
+            ry = (p->px - rx) * Tan + p->py;
             xo = 64;
             yo = -xo * Tan;
         }
         else if(cos_ra < -0.001)// LOOKING LEFT
         {
-            rx = (((int)player.px >> 6) << 6) - 0.01f;
-            ry = (player.px - rx) * Tan + player.py;
+            rx = (((int)p->px >> 6) << 6) - 0.01f;
+            ry = (p->px - rx) * Tan + p->py;
             xo = -64;
             yo = -xo * Tan;
         }
         else//LOOKING STRAIGHT UP OR DOWN
         {
-            rx = player.px;
-            ry = player.py;
+            rx = p->px;
+            ry = p->py;
             dof = maxDof;
         }
         while(dof < maxDof){
@@ -108,7 +108,7 @@ RayHit castRay(float ra){
             {
                 vmt = map.walls[mp];
                 dof = maxDof;
-                disV = distance(player.px, player.py, rx, ry, ra);
+                disV = distance(p->px, p->py, rx, ry, ra);
             }
             else{
                 rx += xo;
@@ -126,23 +126,23 @@ RayHit castRay(float ra){
         float sin_ra = sin(degToRad(ra));
         if(sin_ra > 0.001)//LOOKING UP
         {
-            ry = (((int)player.py >> 6) << 6) - 0.01f;
-            rx = (player.py - ry) * Tan + player.px;
+            ry = (((int)p->py >> 6) << 6) - 0.01f;
+            rx = (p->py - ry) * Tan + p->px;
             yo = -64;
             xo = -yo * Tan;
         }
         
         else if(sin_ra < -0.001)// LOOKING DOWN
         {
-            ry = (((int)player.py >> 6) << 6) + 64;
-            rx = (player.py - ry) * Tan + player.px;
+            ry = (((int)p->py >> 6) << 6) + 64;
+            rx = (p->py - ry) * Tan + p->px;
             yo = 64;
             xo = -yo * Tan;
         }
         else//LOOKING STRAIGHT LEFT OR RIGHT
         {
-            rx = player.px;
-            ry = player.py;
+            rx = p->px;
+            ry = p->py;
             dof = maxDof;
         }
         while(dof < maxDof){
@@ -156,7 +156,7 @@ RayHit castRay(float ra){
             {
                 hmt = map.walls[mp];
                 dof = maxDof;
-                disH = distance(player.px, player.py, rx, ry, ra);
+                disH = distance(p->px, p->py, rx, ry, ra);
             }
             else{
                 rx += xo;
@@ -184,24 +184,28 @@ RayHit castRay(float ra){
         return hit;
 }
 
-void drawRays2D(){  
+void drawRays2D(const Player *p){  
     // if(!tablesReady){initRowTables();}
-    horizon = HALF_H + (int)pitch_offs; 
-    initRowTables();
+    const float camZ = p->camZ;
+    const int v = (int)(p - player);      // which player, to keep their rays for the 2d map
+    const int numRays = viewW / COLUMN_W; // a split view has half the columns
+    const float scale = VIEW_SCALE;
+    horizon = HALF_H + (int)(p->pitch * VIEW_ZOOM); 
+    initRowTables(camZ);
 
 
-    const float fov = 60.0f;
-    const float ray_step = fov / NUM_RAYS;
+    const float fov = viewFov;
+    const float ray_step = fov / numRays;
     const float texPerCell = (float)TEX / mapS;
 
-    ra = FixAng(player.pa + 30);
-    for(int r = 0; r < NUM_RAYS ; r++){
-        RayHit hit = castRay(ra);
-        rayX[r] = (int)rx; rayY[r] = (int)ry;
+    ra = FixAng(p->pa + fov / 2);
+    for(int r = 0; r < numRays ; r++){
+        RayHit hit = castRay(p, ra);
+        rayX[v][r] = (int)rx; rayY[v][r] = (int)ry;
          // horizontal hit first
  
          float rad   = degToRad(ra);
-         float cosCa = cos(degToRad(player.pa - ra));  // ray's and player's angle difference
+         float cosCa = cos(degToRad(p->pa - ra));  // ray's and player's angle difference
         
         colFx[r] =  cos(rad) / cosCa;
         colFy[r] = -sin(rad) / cosCa;
@@ -214,7 +218,7 @@ void drawRays2D(){
         if (hit.dist < 1.0f) hit.dist = 1.0f;  
         depth[r] = hit.dist; // save line's depth 
 
-        float k = (float)RENDER_HEIGHT / hit.dist;
+        float k = scale / hit.dist;
         int lineHFull = (int)(mapS* k);
         if (lineHFull < 1){                              // no wall hit: nothing to draw
             wallTop[r] = wallBot[r] = horizon;
@@ -260,7 +264,7 @@ void drawRays2D(){
         unsigned step_fp = (unsigned)(ty_step * 65536.0f);
         for (int c = 0; c < COLUMN_W; c++)
         {
-            unsigned char *dst = frameBuffer + ((size_t)top * RENDER_WIDTH + (r * COLUMN_W + c)) * 3;
+            unsigned char *dst = viewBuffer + ((size_t)top * RENDER_WIDTH + (r * COLUMN_W + c)) * 3;
             unsigned ty_fp_local = ty_fp;
             for (y= 0; y < rows; y++)
             {
@@ -277,16 +281,16 @@ void drawRays2D(){
     }
 
 
-    const float px4 = player.px * texPerCell, py4 = player.py * texPerCell;
+    const float px4 = p->px * texPerCell, py4 = p->py * texPerCell;
     for (int y = 0; y < RENDER_HEIGHT; y++){
         const int isFloor = (y >= horizon);
         const float D     = rowDist[y];
         const float W = rowWorld[y];   
         // const int   shade = rowShade[y];
         
-        unsigned char *row = frameBuffer + (size_t)y  * RENDER_WIDTH * 3;
+        unsigned char *row = viewBuffer + (size_t)y  * RENDER_WIDTH * 3;
 
-        for (int r = 0; r < NUM_RAYS; r++){
+        for (int r = 0; r < numRays; r++){
             int shade = shadeAt(W * colInvCos[r]);
             int doFloor = isFloor && (y  >= wallBot[r]);
             int doCeil  = !isFloor && (y <  wallTop[r]); //!!!!!!!!!!!!!!
