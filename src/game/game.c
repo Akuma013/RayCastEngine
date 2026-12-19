@@ -131,7 +131,7 @@ void game_update(){
     else{
         if (gameState == STATE_LOAD) { 
             bullet_count = 0;
-            for (int i = 0; i < MAX_PLAYERS; i++){player[i].shots = 0;}
+            for (int i = 0; i < MAX_PLAYERS; i++){player[i].shots = 0; player[i].reload_timer = 0.0f;} //full guns
             //generate random maze
             load_data();
             generate_maze();

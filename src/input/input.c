@@ -36,6 +36,9 @@ static float deadzone = 0.15f;
 static int padInteract = 0;
 static int padInteractPrev = 0;
 
+static int padReload = 0;
+static int padReloadPrev = 0;
+
 //menu buttons
 static int padPrevSkin = 0, padPrevSkinPrevious = 0;
 static int padNextSkin = 0, padNextSkinPrevious = 0;
@@ -143,15 +146,18 @@ void update_gamepad(){
 
     padInteract = SDL_GameControllerGetButton(
         controller, SDL_CONTROLLER_BUTTON_A);
+
+    padReload = SDL_GameControllerGetButton(
+        controller, SDL_CONTROLLER_BUTTON_X);
     
     Sint16 trigger = SDL_GameControllerGetAxis(
     controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
 
     padRun = trigger > 8000;
     
-    if(padShoot && !padShootPrevious){
+    //the gun only goes off if there was a bullet to fire: not empty, not reloading
+    if(padShoot && !padShootPrevious && create_bullet(p)){
         alSourcePlay(weaponSoundSource[1]);
-        create_bullet(p);
         weapon_fire(p);
 
     }
@@ -161,9 +167,15 @@ void update_gamepad(){
         player_interact(p);
     }
 
+    //reload, same as R on the keyboard
+    if(padReload && !padReloadPrev){
+        weapon_reload(p);
+    }
+
 
     padShootPrevious = padShoot;
     padInteractPrev = padInteract;
+    padReloadPrev = padReload;
 
     player_rotate(p, -padRightX * 1.0f);
     player_pitch(p, -padRightY * 7.0f);
@@ -194,6 +206,9 @@ void ButtonDown(unsigned char key, int x, int y){
     if (key == 's' || key == 'S'){Keys.s = 1;}
     if ((key == 'e' || key == 'E') && keyboardPlayer != NO_PLAYER){ //open doors
         player_interact(&player[keyboardPlayer]);
+    }
+    if ((key == 'r' || key == 'R') && keyboardPlayer != NO_PLAYER && gameState == STATE_PLAY){ //reload
+        weapon_reload(&player[keyboardPlayer]);
     }
 
     //esc goes to the menu's start screen. Inside the menu the menu reads the keys itself
@@ -291,9 +306,9 @@ void mouse(int button, int state, int x, int y){
         if (button == GLUT_RIGHT_BUTTON && state == GLUT_UP){dragItem = 0;}
     }else if(gameState == STATE_PLAY && keyboardPlayer != NO_PLAYER){
 
-        if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN){
+        //the gun only goes off if there was a bullet to fire: not empty, not reloading
+        if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN && create_bullet(&player[keyboardPlayer])){
             alSourcePlay(weaponSoundSource[1]);
-            create_bullet(&player[keyboardPlayer]);
             weapon_fire(&player[keyboardPlayer]);
             
             

@@ -3,7 +3,7 @@
 
 #include "../game/player.h"
 
-#define MAX_BULLETS 30      /* per player, per level */
+#define MAX_BULLETS 30      /* bullets in a full gun, per player */
 #define BULLET_SIZE 1
 #define BULLET_RENDER_FACTOR 0.1f
 
@@ -18,6 +18,13 @@
 #define WEAPON_SCALE    8       /* integer zoom of the 64x64 cell, on a full screen view */
 #define WEAPON_FRAME_MS 45.0f   /* time each shooting frame is shown    */
 #define WEAPON_KICK     6       /* pixels the gun drops while firing    */
+
+/* ---- reloading ----------------------------------------------------------
+ * R on the keyboard, X on the gamepad. The gun is lowered out of view and
+ * comes back full WEAPON_RELOAD_MS later; it cannot be fired in between.
+ */
+#define WEAPON_RELOAD_MS   1500.0f
+#define WEAPON_RELOAD_DROP 30      /* how far the gun is lowered, in pixels of its 64x64 cell */
 
 typedef struct
 {
@@ -44,6 +51,7 @@ int check_bullet_collision(int blt_indx, int enm_indx);
 /* the animation state (weapon_frame, weapon_firing) lives in Player,
  * every player holds their own gun */
 void weapon_fire(Player *p);                      /* start the shoot animation */
+void weapon_reload(Player *p);                    /* start refilling the gun   */
 void weapon_update(Player *p, float delta_time);  /* advance it, delta in ms   */
 void draw_weapon(const Player *p);                /* blit it over their view   */
 

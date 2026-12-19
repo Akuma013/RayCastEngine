@@ -1,6 +1,8 @@
 #ifndef TEXTURES_H
 #define TEXTURES_H
 
+#include <GL/gl.h>   // GLsizei, GLuint
+
 #define TEX      256
 #define TEX_MASK 255
 #define TEX_SHIFT 8

@@ -55,7 +55,8 @@ typedef struct {
     int weapon_frame;           /* frame currently on screen, 0 = idle */
     int weapon_firing;          /* 1 while the shoot animation runs    */
     float weapon_frame_timer;
-    int shots;                  /* bullets fired this level            */
+    int shots;                  /* bullets fired since the last reload */
+    float reload_timer;         /* ms left of the reload, 0 = not reloading */
 }Player;
 
 extern Player player[MAX_PLAYERS];

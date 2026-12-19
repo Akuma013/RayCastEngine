@@ -25,9 +25,26 @@ void weapon_fire(Player *p){
 }
 
 
-/* Walks frames 1 -> 6 and then drops back to the idle frame 0.
+/* Starts a reload. Nothing happens if one is already running (pressing
+ * the button again does not start it over) or if the gun is still full. */
+void weapon_reload(Player *p){
+    if(p->reload_timer > 0.0f || p->shots == 0){ return; }
+    p->reload_timer = WEAPON_RELOAD_MS;
+}
+
+
+/* Counts a running reload down, then walks the shoot animation through
+ * frames 1 -> 6 and drops back to the idle frame 0.
  * delta_time is in milliseconds (frame_time_ms). */
 void weapon_update(Player *p, float delta_time){
+    if(p->reload_timer > 0.0f){
+        p->reload_timer -= delta_time;
+        if(p->reload_timer <= 0.0f){
+            p->reload_timer = 0.0f;
+            p->shots = 0;       //full again
+        }
+    }
+
     if(!p->weapon_firing){
         p->weapon_frame = 0;
         return;
@@ -72,6 +89,13 @@ void draw_weapon(const Player *p){
 
     /* recoil */
     if(p->weapon_firing){ y_off += WEAPON_KICK; }
+
+    /* reloading: the gun goes down out of view and comes back up, one
+     * smooth dip over the whole reload */
+    if(p->reload_timer > 0.0f){
+        float done = 1.0f - p->reload_timer / WEAPON_RELOAD_MS;    // 0 .. 1
+        y_off += (int)(sinf(done * M_PI) * WEAPON_RELOAD_DROP * zoom);
+    }
 
     /* never let it lift off the bottom edge, or you see floor under it */
     if(y_off < 0){ y_off = 0; }
@@ -165,27 +189,42 @@ void draw_bullet(const Player *p){
 }
 
 
-//every player gets MAX_BULLETS shots per level, all bullets share one array
+/* Fires one bullet for player p, returns 1 if it did.
+ * A gun holds MAX_BULLETS and is refilled with weapon_reload(); it does
+ * not fire while that is going on. All bullets share one array. A bullet
+ * that has hit something leaves its slot free for the next one, so the
+ * array does not fill up however often the guns are reloaded. */
 int create_bullet(Player *p){
-    if(p->shots < MAX_BULLETS && bullet_count < MAX_BULLETS * MAX_PLAYERS){
-        p->shots++;
+    if(p->reload_timer > 0.0f){ return 0; }     //still reloading
 
-        bullet[bullet_count].is_active = 1;
-
-        bullet[bullet_count].bx = p->px + cos(degToRad(p->pa)) * 15;
-        bullet[bullet_count].by = p->py - sin(degToRad(p->pa)) * 15;
-        bullet[bullet_count].ba = FixAng(p->pa);
-        bullet[bullet_count].speed = 3;
-            
-        bullet[bullet_count].bdx = cos(degToRad(bullet[bullet_count].ba));
-        bullet[bullet_count].bdy = -sin(degToRad(bullet[bullet_count].ba));
-    
-        bullet_count++;
-
-        return 1;
+    if(p->shots >= MAX_BULLETS){
+        printf("OUT OF BULLETS!!!\n");
+        return 0;
     }
-    printf("OUT OF BULLETS!!!\n");
-    return 0;
+
+    //a slot: one that a spent bullet left behind, or a new one at the end
+    int b = bullet_count;
+    for (int i = 0; i < bullet_count; i++)
+    {
+        if(!bullet[i].is_active){b = i; break;}
+    }
+    if(b >= MAX_BULLETS * MAX_PLAYERS){ return 0; }     //every slot is a bullet still in the air
+
+    p->shots++;
+
+    bullet[b].is_active = 1;
+
+    bullet[b].bx = p->px + cos(degToRad(p->pa)) * 15;
+    bullet[b].by = p->py - sin(degToRad(p->pa)) * 15;
+    bullet[b].ba = FixAng(p->pa);
+    bullet[b].speed = 3;
+        
+    bullet[b].bdx = cos(degToRad(bullet[b].ba));
+    bullet[b].bdy = -sin(degToRad(bullet[b].ba));
+
+    if(b == bullet_count){bullet_count++;}
+
+    return 1;
 }
 
 void bullet_update(int blt_indx){
