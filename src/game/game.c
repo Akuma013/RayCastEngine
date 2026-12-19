@@ -85,12 +85,12 @@ void restore(){
 }
 
 //is the player standing on the exit tile
-static int on_exit(const Player *p){
+static int on_exit_tile(const Player *p){
     return map.floors[((int)p->px >> 6 ) + ((int) p->py >> 6) * map.width] == EXIT_FLOOR;
 }
 
 //is there an exit tile within EXIT_RADIUS of the player
-static int near_exit(const Player *p){
+static int near_exit_tile(const Player *p){
     int cx = (int)p->px >> 6, cy = (int)p->py >> 6;
     int reach = (int)(EXIT_RADIUS / mapS) + 1;
 
@@ -114,8 +114,8 @@ static int level_passed(){
     int someone_on_exit = 0;
     for (int i = 0; i < numPlayers; i++)
     {
-        if(!near_exit(&player[i])){return 0;}
-        if(on_exit(&player[i])){someone_on_exit = 1;}
+        if(!near_exit_tile(&player[i])){return 0;}
+        if(on_exit_tile(&player[i])){someone_on_exit = 1;}
     }
     return someone_on_exit;
 }
