@@ -25,6 +25,7 @@
 #include "../editor/editor.h"
 #include "sprites.h"
 #include "raycaster.h"
+#include "hud.h"
 
 #include "textures.h"
 #include "../weapon/weapon.h"
@@ -64,6 +65,9 @@ void applyVsync(int on){
 
 
 unsigned char frameBuffer[1920*1080*3];
+unsigned char *viewBuffer = frameBuffer;
+int viewW = RENDER_WIDTH;
+float viewFov = FOV;
 GLuint screenTex;
 int map_scale = 8;
 
@@ -78,25 +82,27 @@ void frame_animate(float delta_time){ // new (to change)
 }
 
 
+//x, y are inside the view that is being drawn
 void setPixel(int x, int y, int r, int g, int b){
-    if (x < 0 || x >= RENDER_WIDTH || y < 0 || y >= RENDER_HEIGHT) return;
+    if (x < 0 || x >= viewW || y < 0 || y >= RENDER_HEIGHT) return;
     int index = (y * RENDER_WIDTH + x) * 3;
-    frameBuffer[index + 0] = r;
-    frameBuffer[index + 1] = g;
-    frameBuffer[index + 2] = b;
+    viewBuffer[index + 0] = r;
+    viewBuffer[index + 1] = g;
+    viewBuffer[index + 2] = b;
     
     
 }
 
-void drawMapRays2D(){
+//v = which player's rays
+void drawMapRays2D(int v){
         // Draw Rays
         glLineWidth(2);
         glBegin(GL_LINES);
         glColor3f(0,1, 0);
-        for (int i = 0; i < RENDER_WIDTH; i++)
+        for (int i = 0; i < RENDER_WIDTH / numPlayers; i++)
         {
-            glVertex2i(player.px /map_scale, player.py /map_scale);
-            glVertex2i(rayX[i]/map_scale, rayY[i]/map_scale);
+            glVertex2i(player[v].px /map_scale, player[v].py /map_scale);
+            glVertex2i(rayX[v][i]/map_scale, rayY[v][i]/map_scale);
         }
         
         glEnd();//draw 2d rays
@@ -129,10 +135,14 @@ void drawMap2D(){
 
  
 void drawPlayer2D(){
-    glColor3f(1,1,0);
     glPointSize(8);
     glBegin(GL_POINTS); 
-    glVertex2i(player.px / map_scale,player.py / map_scale);
+    for (int i = 0; i < numPlayers; i++)
+    {
+        //player 1 yellow, player 2 cyan
+        if(i == 0){glColor3f(1,1,0);} else {glColor3f(0,1,1);}
+        glVertex2i(player[i].px / map_scale,player[i].py / map_scale);
+    }
     glEnd();
 
     // glLineWidth(3);
@@ -157,45 +167,52 @@ void drawBullets2D(){
     
 }
 
-/* Tints the finished frame towards red for HURT_FLASH_MS after a hit.
+/* Tints the finished view towards red for HURT_FLASH_MS after a hit.
  * Red is pushed up and green/blue pulled down, so it reads as a flash
  * rather than just a brighter picture. Runs last, over the weapon too,
- * and costs nothing on frames where hurt_flash is 0.
- * The decay lives here because render() calls this exactly once a frame. */
-void draw_damage_flash(){
-    if(hurt_flash <= 0.0f){ return; }
+ * and costs nothing on frames where hurt_flash is 0. Only the view of
+ * the player who was hit flashes.
+ * The decay lives here because render() calls this exactly once a frame
+ * for every player. */
+void draw_damage_flash(Player *p){
+    if(p->hurt_flash <= 0.0f){ return; }
 
-    float t = hurt_flash / HURT_FLASH_MS;
+    float t = p->hurt_flash / HURT_FLASH_MS;
     if(t > 1.0f){ t = 1.0f; }
 
     int a = (int)(t * HURT_FLASH_MAX);
     if(a > 0){
-        unsigned char *px = frameBuffer;
-        unsigned char *end = frameBuffer + RENDER_WIDTH * RENDER_HEIGHT * 3;
+        //row by row: the view is only part of every frameBuffer row
+        for(int y = 0; y < RENDER_HEIGHT; y++){
+            unsigned char *px = viewBuffer + (size_t)y * RENDER_WIDTH * 3;
+            unsigned char *end = px + viewW * 3;
 
-        for(; px < end; px += 3){
-            px[0] = (unsigned char)(px[0] + (((255 - px[0]) * a) >> 8));
-            px[1] = (unsigned char)(px[1] - ((px[1] * a) >> 8));
-            px[2] = (unsigned char)(px[2] - ((px[2] * a) >> 8));
+            for(; px < end; px += 3){
+                px[0] = (unsigned char)(px[0] + (((255 - px[0]) * a) >> 8));
+                px[1] = (unsigned char)(px[1] - ((px[1] * a) >> 8));
+                px[2] = (unsigned char)(px[2] - ((px[2] * a) >> 8));
+            }
         }
     }
 
-    hurt_flash -= frame_time_ms;
-    if(hurt_flash < 0.0f){ hurt_flash = 0.0f; }
+    p->hurt_flash -= frame_time_ms;
+    if(p->hurt_flash < 0.0f){ p->hurt_flash = 0.0f; }
 }
 
 //DRAW SKY
-void draw_sky(){
+void draw_sky(const Player *p){
     int x, y;
-    float qw = (float)RENDER_WIDTH / 240.0f;
-    float qh = (float)RENDER_HEIGHT / 135.0f;
+    //size of one sky pixel on screen. The sky is drawn as small as the rest
+    //of the view, so on a split view it repeats to fill the height
+    float qw = (float)RENDER_WIDTH / 240.0f * VIEW_ZOOM;
+    float qh = (float)RENDER_HEIGHT / 135.0f * VIEW_ZOOM;
     glBegin(GL_QUADS); 
-    for (y = 0; y < 135; y++) // 40
+    for (y = 0; y * qh < RENDER_HEIGHT; y++) // 40
     {
-        int yo = ( (int) pitch_offs >> 2) - y; if (yo < 0 ){yo += 135;} yo %= 135; //120
+        int yo = ((( (int) p->pitch >> 2) - y) % 135 + 135) % 135; //120
 
-        float skyOffs = player.pa * (480.0f / 360.0f);
-        for (x = 0; x < 240; x++) //120
+        float skyOffs = p->pa * (480.0f / 360.0f);
+        for (x = 0; x * qw < viewW; x++) //120
         {
             int xo = (((int)(skyOffs - x) % 240) + 240) % 240;
             
@@ -304,6 +321,7 @@ void init(){
 
     glutSetCursor(GLUT_CURSOR_NONE);
     
+    clean_player_skins();
 
 
     // sp[1].type = 2; sp[1].state = 1; sp[1].map = 1; sp[1].x = 1.5 * 64; sp[1].y = 4.5 * 64; sp[1].z =  0; // light 1
@@ -318,7 +336,7 @@ void init(){
 
     applyVsync(vsyncEnabled);
 
-    player_rotate(0);
+    for (int i = 0; i < MAX_PLAYERS; i++){player_rotate(&player[i], 0);}
     
 }
 
@@ -367,15 +385,31 @@ void resize(int w, int h){
 }
 
 
-void render(){
+//draws the world as player v sees it, into that player's band of frameBuffer
+static void render_view(int v){
+    Player *p = &player[v];
+
+    viewW = RENDER_WIDTH / numPlayers;
+    viewFov = (numPlayers == 1) ? FOV : SPLIT_FOV;
+    viewBuffer = frameBuffer + (size_t)v * viewW * 3;
+
+    //camera rotation, shared by draw_bullet() and drawSprite()
+    CS = cos(degToRad(p->pa)), SN = sin(degToRad(p->pa));
+
     //memset(frameBuffer, 128, sizeof(frameBuffer));
-    draw_sky(); 
+    draw_sky(p); 
     // draw_floor2D();
-    drawRays2D();
-    draw_bullet();
-    drawSprite();
-    draw_weapon();   // HUD gun, always last so nothing paints over it
-    draw_damage_flash();   // red tint sits over everything, gun included
+    drawRays2D(p);
+    draw_bullet(p);
+    drawSprite(p);
+    draw_weapon(p);   // HUD gun, always last so nothing paints over it
+    draw_damage_flash(p);   // red tint sits over everything, gun included
+    draw_hud(p);            // health and stamina, over the tint so they keep their colours
+}
+
+void render(){
+    int v;
+    for (v = 0; v < numPlayers; v++){render_view(v);}
     
     glBindTexture(GL_TEXTURE_2D, screenTex);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RENDER_WIDTH, RENDER_HEIGHT, GL_RGB, GL_UNSIGNED_BYTE, frameBuffer);
@@ -393,9 +427,27 @@ void render(){
     glEnd();
     glDisable(GL_TEXTURE_2D);
 
-    drawMap2D();
-    drawMapRays2D();
-    drawPlayer2D();
-    drawBullets2D();
+    //one 2d map in the corner of every view, with that player's rays on it
+    for (v = 0; v < numPlayers; v++)
+    {
+        glPushMatrix();
+        glTranslatef(v * (1920 / numPlayers), 0, 0);
+        drawMap2D();
+        drawMapRays2D(v);
+        drawPlayer2D();
+        drawBullets2D();
+        glPopMatrix();
+    }
+
+    //line between the two views
+    if(numPlayers > 1){
+        glColor3ub(0, 0, 0);
+        glBegin(GL_QUADS);
+        glVertex2i(960 - 2, 0);
+        glVertex2i(960 + 2, 0);
+        glVertex2i(960 + 2, 1080);
+        glVertex2i(960 - 2, 1080);
+        glEnd();
+    }
     
 }

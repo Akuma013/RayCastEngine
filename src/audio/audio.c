@@ -23,7 +23,7 @@ ALuint bgMusic_1_Buffer;
 ALuint bgMusic_1_Source;
 // steps sound
 ALuint footstepBuffer;
-ALuint footstepSource;
+ALuint footstepSource[MAX_PLAYERS];
 
 //player die sound
 ALuint diedBuffer;
@@ -47,10 +47,35 @@ ALuint enemySoundSource[ENEMY_SOURCE_MAX];
 ALuint weaponSoundBuffer[WEAPON_SOURCE_MAX];
 ALuint weaponSoundSource[WEAPON_SOURCE_MAX];
 
-float footstepTimer = 0.0f;
+float footstepTimer[MAX_PLAYERS];
 
 static float randomFloat(float min, float max){
     return min + ((float)rand() / RAND_MAX) * (max - min);
+}
+
+/* Puts a sound source at x, y (in tiles, like every position in here).
+ * There is only one listener and it sits on player 1. With one player the
+ * source simply goes where the sound is. In co-op the sound belongs to
+ * whoever is closest to it: it is placed so it comes from the direction
+ * and distance that player would hear it from. */
+static void setSourcePosition(ALuint source, float x, float y){
+    const Player *l = &player[0];                                 // the listener
+    const Player *n = nearest_player(x * 64.0f, y * 64.0f);       // who hears it
+
+    if (n != l){
+        float ox = x - n->px / 64.0f, oy = y - n->py / 64.0f;     // offset from the hearer
+        float na = degToRad(n->pa), la = degToRad(l->pa);
+
+        //split it into in front of / to the right of the hearer
+        float front = ox *  cos(na) - oy * sin(na);
+        float right = ox *  sin(na) + oy * cos(na);
+
+        //and rebuild the same offset around the listener
+        x = l->px / 64.0f + front * cos(la) + right * sin(la);
+        y = l->py / 64.0f - front * sin(la) + right * cos(la);
+    }
+
+    alSource3f(source, AL_POSITION, x, y, 0.0f);
 }
 
 
@@ -60,8 +85,9 @@ int enemyCanSeePlayer(int x)
     float enemyX = sp[x].x;
     float enemyY = sp[x].y;
 
-    float dx = player.px - enemyX;
-    float dy = player.py - enemyY;
+    const Player *p = nearest_player(enemyX, enemyY);
+    float dx = p->px - enemyX;
+    float dy = p->py - enemyY;
 
     float distance = sqrt(dx * dx + dy * dy);
 
@@ -101,12 +127,10 @@ void load_audio(){
 
 void enemyDeadSound(int x){
     
-    alSource3f(
+    setSourcePosition(
         enemyDeathSource[x],
-        AL_POSITION, 
         sp[x].x / 64.0f,
-        sp[x].y / 64.0f,
-        0.0f
+        sp[x].y / 64.0f
     );
     // add some variation
     alSourcef(enemyDeathSource[x], AL_PITCH, randomFloat(0.92f, 1.08f));
@@ -131,17 +155,16 @@ void playerHurtSound(void){
 void updateEnemySound(int x)
 {
     if(sp[x].state == 1){
-        alSource3f(
+        setSourcePosition(
         enemySoundSource[x],
-        AL_POSITION,
         sp[x].x / 64.0f,
-        sp[x].y / 64.0f,
-        0.0f
+        sp[x].y / 64.0f
         );
-        float dx = fabs(player.px - sp[x].x);
-        float dy = fabs(player.py - sp[x].y);
+        const Player *p = nearest_player(sp[x].x, sp[x].y);
+        float dx = fabs(p->px - sp[x].x);
+        float dy = fabs(p->py - sp[x].y);
         float dist_sqr = dx * dx + dy * dy;
-        if (gameState == 2  && dist_sqr <= (5*mapS) * (5*mapS) ){
+        if (gameState == STATE_PLAY  && dist_sqr <= (5*mapS) * (5*mapS) ){
             ALint state;
             alGetSourcei(enemySoundSource[x], AL_SOURCE_STATE, &state);
 
@@ -160,29 +183,28 @@ void updateEnemySound(int x)
 
 void updateFootsteps(float delta_time)
 {
-    int keyboardWalking = (Keys.w || Keys.s || Keys.a || Keys.d);
-    int gamepadWalking =(fabsf(padLeftX) > 0.15f ||fabsf(padLeftY) > 0.15f);
+    for (int i = 0; i < numPlayers; i++)
+    {
+        if (!player_walking(&player[i])) {
+            footstepTimer[i] = 0.0f;
+            continue;
+        }
 
-    int walking = keyboardWalking || gamepadWalking;
-    if (!walking) {
-        footstepTimer = 0.0f;
-        return;
-    }
+        footstepTimer[i] -= delta_time;
 
-    footstepTimer -= delta_time;
+        if(footstepTimer[i] <= 0){
+            // add some variation
+            alSourcef(footstepSource[i], AL_PITCH, randomFloat(0.92f, 1.08f));
 
-    if(footstepTimer <= 0){
-        // add some variation
-        alSourcef(footstepSource, AL_PITCH, randomFloat(0.92f, 1.08f));
+            alSourcef(footstepSource[i], AL_GAIN, randomFloat(0.65f, 0.85f));
 
-        alSourcef(footstepSource, AL_GAIN, randomFloat(0.65f, 0.85f));
+            alSourceRewind(footstepSource[i]);
+            alSourcePlay(footstepSource[i]);
 
-        alSourceRewind(footstepSource);
-        alSourcePlay(footstepSource);
+            footstepTimer[i] = randomFloat(0.5f - player[i].speed, 0.57f - player[i].speed);
+            // footstepTimer = randomFloat(0.32f, 0.44f);
 
-        footstepTimer = randomFloat(0.5f - player.speed, 0.57f - player.speed);
-        // footstepTimer = randomFloat(0.32f, 0.44f);
-
+        }
     }
 }
 
@@ -190,16 +212,16 @@ void updateFootsteps(float delta_time)
 
 void updateListener()
 {
-    // Player position
+    // Player position (player 1, see setSourcePosition for how player 2 hears)
     alListener3f(
         AL_POSITION,
-        player.px / 64.0f,
-        player.py / 64.0f,
+        player[0].px / 64.0f,
+        player[0].py / 64.0f,
         0.0f
     );
 
     // Convert player's angle to radians
-    float angle = degToRad(player.pa);
+    float angle = degToRad(player[0].pa);
 
     // OpenAL listener orientation
     float orientation[] = {
@@ -220,12 +242,10 @@ void updatePickupSound(int key_id)
         alGetSourcei(pickupSource[i], AL_SOURCE_STATE, &state);
         if (state != AL_PLAYING)
         {
-            alSource3f(
+            setSourcePosition(
                 pickupSource[i],   
-                AL_POSITION,
                 sp[key_id].x / 64.0f,
-                sp[key_id].y / 64.0f,
-                0.0f
+                sp[key_id].y / 64.0f
             );
 
             alSourcePlay(pickupSource[i]);
@@ -245,12 +265,10 @@ void updateDoorSound(float doorX, float doorY)
         alGetSourcei(openDoorSource[i], AL_SOURCE_STATE, &state);
         if (state != AL_PLAYING)
         {
-            alSource3f(
+            setSourcePosition(
                 openDoorSource[i],   
-                AL_POSITION,
                 doorX,
-                doorY,
-                0.0f
+                doorY
             );
 
             alSourcef(openDoorSource[i], AL_PITCH, randomFloat(0.9f, 1.1f));
@@ -271,7 +289,7 @@ void updateDoorSound(float doorX, float doorY)
 
 void updateMusic()
 {
-    if (gameState == 2){
+    if (gameState == STATE_PLAY){
         ALint state;
         alGetSourcei(bgMusic_1_Source, AL_SOURCE_STATE, &state);
 
@@ -589,12 +607,15 @@ void audioInit()
     }
     else{
         printf("steps sound loaded!\n");
-        alGenSources(1, &footstepSource);
-        alSourcei(footstepSource, AL_BUFFER, footstepBuffer);
-        alSourcei(footstepSource, AL_LOOPING, AL_FALSE);
+        alGenSources(MAX_PLAYERS, footstepSource);
+        for (int i = 0; i < MAX_PLAYERS; i++)
+        {
+            alSourcei(footstepSource[i], AL_BUFFER, footstepBuffer);
+            alSourcei(footstepSource[i], AL_LOOPING, AL_FALSE);
 
-        alSourcei(footstepSource, AL_SOURCE_RELATIVE, AL_TRUE);
-        alSourcef(footstepSource, AL_GAIN, 1.0f);
+            alSourcei(footstepSource[i], AL_SOURCE_RELATIVE, AL_TRUE);
+            alSourcef(footstepSource[i], AL_GAIN, 1.0f);
+        }
     }
 
     //load die audio

@@ -2,11 +2,29 @@
     "version": 4,
     "configurations": [
         {
-            "name": "MSYS2 MINGW64",
+            "name": "Linux",
+            "compilerPath": "/usr/bin/gcc",
+            "compilerArgs": [
+                "-Wall",
+                "-Wextra",
+                "-pthread"
+            ],
+            "cStandard": "gnu17",
+            "cppStandard": "gnu++17",
+            "includePath": [
+                "${workspaceFolder}/**"
+            ],
+            "defines": [
+                "SDL_MAIN_HANDLED"
+            ]
+        },
+        {
+            "name": "Win32",
             "compilerPath": "C:/msys64/mingw64/bin/gcc.exe",
             "compilerArgs": [
                 "-Wall",
-                "-Wextra"
+                "-Wextra",
+                "-pthread"
             ],
             "intelliSenseMode": "windows-gcc-x64",
             "cStandard": "c17",
@@ -19,7 +37,6 @@
                 "C:/msys64/mingw64/lib/gcc/x86_64-w64-mingw32/15.2.0/include-fixed"
             ],
             "defines": [
-                "_WIN32",
                 "SDL_MAIN_HANDLED"
             ]
         }

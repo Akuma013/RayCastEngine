@@ -25,10 +25,28 @@ extern int currentLevel; // level that we can save in file
 extern float enemySoundTimer;
 
 extern float frame_timer;
-extern float hurt_flash;   //ms left on the red damage flash, 0 = none
 
 extern float frame1, frame2, frame_time_ms;
 extern int gameState;
+
+//values of gameState
+enum {
+    STATE_EDITOR = -1, //2d level editor
+    STATE_LOAD   = 0,  //build the level, then show the title
+    STATE_TITLE  = 1,
+    STATE_PLAY   = 2,
+    STATE_WON    = 3,
+    STATE_LOST   = 4,
+    STATE_MENU   = 5   //player / skin selection, the game starts here
+};
+
+/* ---- level exit ---------------------------------------------------------
+ * The exit is the floor tile with texture EXIT_FLOOR. A level is passed
+ * when one player stands on it and every other player is within
+ * EXIT_RADIUS of its centre, so in co-op nobody gets left behind.
+ */
+#define EXIT_FLOOR        8
+#define EXIT_RADIUS       96.0f     /* 1.5 tiles                         */
 extern int timer;
 extern float fade;
 

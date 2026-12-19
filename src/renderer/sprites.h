@@ -9,7 +9,9 @@
 
 #define ENEMY_SPEED 0.12f
 
-void drawSprite();
+#include "../game/player.h"
+
+void drawSprite(const Player *p);
 void sprite_update();
 
 

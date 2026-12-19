@@ -33,7 +33,7 @@ int main(int argc, char* argv[]){
      glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
      glutInitWindowSize(1920, 1080);
      glutInitWindowPosition(glutGet(GLUT_SCREEN_WIDTH) / 2 - 1920 / 2, glutGet(GLUT_SCREEN_HEIGHT) / 2 - 1080 / 2);
-     glutCreateWindow("Maze3D");
+     glutCreateWindow("RayCast3D Game");
      gluOrtho2D(0,1920,1080,0);
      
      init();
