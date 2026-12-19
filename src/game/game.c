@@ -67,6 +67,8 @@ void restore(){
     for (int i = 0; i < MAX_PLAYERS; i++)
     {
         player[i].hp = PLAYER_MAX_HP;
+        player[i].sp = STAMINA_MAX;
+        player[i].tired = 0;
         player[i].hurt_flash = 0.0f;
         player[i].px=96; 
         player[i].py=(map.height - 1) * mapS - mapS/2; 
@@ -134,8 +136,8 @@ void game_update(){
             load_data();
             generate_maze();
             load_maze();
+            restore();          //players on their start first: enemies spawn away from where they really are
             spawn_enemies();
-            restore();
             
             load_audio();
             

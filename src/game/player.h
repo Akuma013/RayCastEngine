@@ -6,6 +6,16 @@ extern float dt;
 #define ENEMY_BODY 45
 #define PLAYER_MAX_HP 100
 
+/* ---- stamina --------------------------------------------------------------
+ * Running uses stamina up, everything else fills it again. A player who
+ * runs it down to nothing is out of breath: no more running until it is
+ * back up to STAMINA_RECOVER, however long the run key is held.
+ */
+#define STAMINA_MAX      100.0f
+#define STAMINA_DRAIN    0.025f     /* per ms of running: full to empty in 4 s      */
+#define STAMINA_REGEN    0.020f     /* per ms of not running: empty to full in 5 s  */
+#define STAMINA_RECOVER  25.0f      /* out of breath until it is back to this       */
+
 #define MAX_PLAYERS 2
 
 /* ---- player skins ------------------------------------------------------
@@ -31,7 +41,8 @@ typedef struct {
     float px, py, pdx, pdy, pa, sdx, sdy;
     float speed;
     int hp;
-    int sp;
+    float sp;           //stamina, 0..STAMINA_MAX
+    int tired;          //1 = out of breath, cannot run until sp is back to STAMINA_RECOVER
 
     /* these were globals while there was only one player. Every player has
      * their own view now, so every player needs their own copy. */

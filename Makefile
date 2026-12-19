@@ -1,4 +1,5 @@
-CFLAGS = -Wall -Wextra -O2
+# -pthread: the enemies of a level are placed by threads (spawn_enemies in src/level/level.c)
+CFLAGS = -Wall -Wextra -O2 -pthread
 SRC = \
     src/rce.c \
     src/game/game.c \
@@ -11,7 +12,9 @@ SRC = \
 	src/editor/editor.c \
 	src/input/input.c \
 	src/renderer/renderer.c \
+	src/renderer/hud.c \
 	src/level/level.c \
+	src/level/path.c \
 	src/weapon/weapon.c \
 	src/menu/menu.c \
 

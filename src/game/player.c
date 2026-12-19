@@ -9,8 +9,8 @@
 #include "../audio/audio.h"
 
 Player player[MAX_PLAYERS] = {
-    { .px = 0, .py = 0, .speed = 0.2f, .hp = 100, .bob_up = 1, .skin = 0 },
-    { .px = 0, .py = 0, .speed = 0.2f, .hp = 100, .bob_up = 1, .skin = 4 },
+    { .px = 0, .py = 0, .speed = 0.2f, .hp = 100, .sp = STAMINA_MAX, .bob_up = 1, .skin = 0 },
+    { .px = 0, .py = 0, .speed = 0.2f, .hp = 100, .sp = STAMINA_MAX, .bob_up = 1, .skin = 4 },
 };
 int numPlayers = 1;
 
@@ -159,12 +159,25 @@ void player_move(Player *p){
 
 
     float len = sqrtf(mx * mx + my * my);
+
+    //running: the run key, while actually going somewhere, and only with breath left
+    int run = ((keyboard && Keys.shift) || (gamepad && padRun)) && len >= 0.0001f && !p->tired;
+
+    if(run){
+        p->sp -= STAMINA_DRAIN * dt;
+        if(p->sp <= 0){p->sp = 0; p->tired = 1;}
+    }else{
+        //standing, walking or out of breath: it comes back by itself
+        p->sp += STAMINA_REGEN * dt;
+        if(p->sp > STAMINA_MAX){p->sp = STAMINA_MAX;}
+        if(p->sp >= STAMINA_RECOVER){p->tired = 0;}
+    }
+
     if(len < 0.0001f){
         return;
     }
     mx /= len; my /= len;
 
-    int run = (keyboard && Keys.shift) || (gamepad && padRun);
     p->speed = run ? 0.27f : 0.2f;
     float dx = mx * p->speed * dt;
     float dy = my * p->speed * dt;

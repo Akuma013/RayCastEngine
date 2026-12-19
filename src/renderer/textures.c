@@ -17,6 +17,9 @@
 #include "../../assets/textures/Goofillet.ppm"
 #include "../../assets/textures/weapon.ppm"
 #include "../../assets/textures/players.ppm"
+#include "../../assets/textures/hp_animated.ppm"
+#include "../../assets/textures/hp_sp_empty_frame.ppm"
+#include "../../assets/textures/sp_bar.ppm"
 
 
 
@@ -28,6 +31,9 @@ int txt_map = 0;
 unsigned char weapon[];
 unsigned char All_Textures[];
 unsigned char goofillet[];
+unsigned char hp_bar[];
+unsigned char sp_bar[];
+unsigned char hp_sp_frame[];
 int sky[];
 int title[];
 int won[];

@@ -13,6 +13,7 @@
 #include "../game/game.h"
 #include "../game/player.h"
 #include "../level/map.h"
+#include "../level/path.h"
 #include "textures.h"
 #include "raycaster.h"
 
@@ -65,12 +66,17 @@ void sprite_update(){
     }
     
 
+    //work out the way to every player once, all enemies use it
+    path_update();
+
     for(x = 0; x < numSprite; x++){
         
         if(sp[x].type != 3 || sp[x].state != 1){continue;} //skip if not enemy
 
-        //every enemy goes for whoever is closest to it
-        Player *target = nearest_player(sp[x].x, sp[x].y);
+        //every enemy goes for whoever it can get to soonest through the maze.
+        //walled in with no way to anybody: whoever is closest, like before
+        Player *target = path_target(sp[x].x, sp[x].y);
+        if(target == NULL){target = nearest_player(sp[x].x, sp[x].y);}
 
         float ex = target->px - sp[x].x, ey = target->py - sp[x].y;
         float dist2 = ex*ex + ey*ey;
@@ -116,10 +122,18 @@ void sprite_update(){
             int spx_add = ((int)sp[x].x + 15) >> 6 , spy_add = ((int)sp[x].y + 15) >> 6; //normal grid pos + offset
             int spx_sub = ((int)sp[x].x - 15) >> 6 , spy_sub = ((int)sp[x].y - 15) >> 6; //normal grid pos - offset
 
-            if(sp[x].x > target->px && map.walls[spy*map.width + spx_sub] == 0){sp[x].x -= ran*frame_time_ms;}
-            if(sp[x].x < target->px && map.walls[spy*map.width + spx_add] == 0){sp[x].x += ran*frame_time_ms;}
-            if(sp[x].y > target->py && map.walls[spy_sub*map.width + spx] == 0){sp[x].y -= ran*frame_time_ms;}
-            if(sp[x].y < target->py && map.walls[spy_add*map.width + spx] == 0){sp[x].y += ran*frame_time_ms;} 
+            /* where to walk: around the walls, one cell at a time, until the
+             * target is in this cell or the next one, then straight at them.
+             * A step never goes past the goal, or the enemy would shake
+             * around the middle of every cell it walks through. */
+            float goalX, goalY;
+            float step = ran*frame_time_ms;
+            path_waypoint(target, sp[x].x, sp[x].y, &goalX, &goalY);
+
+            if(sp[x].x > goalX && map.walls[spy*map.width + spx_sub] == 0){sp[x].x -= fminf(step, sp[x].x - goalX);}
+            if(sp[x].x < goalX && map.walls[spy*map.width + spx_add] == 0){sp[x].x += fminf(step, goalX - sp[x].x);}
+            if(sp[x].y > goalY && map.walls[spy_sub*map.width + spx] == 0){sp[x].y -= fminf(step, sp[x].y - goalY);}
+            if(sp[x].y < goalY && map.walls[spy_add*map.width + spx] == 0){sp[x].y += fminf(step, goalY - sp[x].y);} 
         }
 
 

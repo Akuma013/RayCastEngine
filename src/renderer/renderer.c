@@ -25,6 +25,7 @@
 #include "../editor/editor.h"
 #include "sprites.h"
 #include "raycaster.h"
+#include "hud.h"
 
 #include "textures.h"
 #include "../weapon/weapon.h"
@@ -403,6 +404,7 @@ static void render_view(int v){
     drawSprite(p);
     draw_weapon(p);   // HUD gun, always last so nothing paints over it
     draw_damage_flash(p);   // red tint sits over everything, gun included
+    draw_hud(p);            // health and stamina, over the tint so they keep their colours
 }
 
 void render(){
