@@ -243,19 +243,20 @@ void draw_sky(const Player *p){
 void screen(int v){
     int x, y;
     int *T;
-    if (v == 1){T = title;}
+    int w = 120, h = 80;        //won and lost pictures are 120x80
+    if (v == 1){T = title; w = 480; h = 270;}  //the title picture is 480x270
     if (v == 2){T = won;}
     if (v == 3){T = lost;}
-    
+
     //glPointSize(8);
-    float qw = 1920.0 / 120.0;  // quad width  = 16 //240
-    float qh = 1080.0 / 80.0;   // quad height = 13.5 // 135
-    glBegin(GL_QUADS); 
-    for (y = 0; y < 80; y++) //80
+    float qw = 1920.0 / w;  // quad width:  4 for the title, 16 for won/lost
+    float qh = 1080.0 / h;  // quad height: 4 for the title, 13.5 for won/lost
+    glBegin(GL_QUADS);
+    for (y = 0; y < h; y++)
     {
-        for (x = 0; x < 120; x++) //120
+        for (x = 0; x < w; x++)
         {
-            int pixel = (y*120 + x) * 3; //120
+            int pixel = (y*w + x) * 3;
             int red = T[pixel + 0] * fade;
             int green = T[pixel + 1] * fade;
             int blue = T[pixel + 2] * fade;
